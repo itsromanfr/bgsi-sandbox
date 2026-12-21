@@ -324,11 +324,12 @@
         <div class="bar-wrap"><div class="bar-fill" id="seasonBar" style="width:0%"></div></div>
         <div class="controls" style="justify-content:flex-start;">
           <button class="good" id="btnClaimSeason">Claim Tier Rewards</button>
-          <button class="danger" id="btnClaimInfinite">Claim ALL Infinite</button>
+          <button class="good" id="btnClaimInfinite">Claim ALL Infinite</button>
         </div>
         <div id="seasonLog" class="note" style="white-space:pre-line;margin-top:6px;"></div>
 
-        <h4 style="margin:16px 0 4px;">Infinite Track (Next 10 Rewards)</h4>
+        <h4 id="infiniteTrackHeading" style="margin:16px 0 4px;">Infinite Track (Next 10 Rewards)</h4>
+        <div id="infiniteTrackLockNote" class="note" style="display:none;">Complete Tier 50 to unlock the Infinite Track.</div>
         <div class="track-grid" id="infiniteTrackGrid"></div>
 
         <h4 style="margin:18px 0 4px;">Regular Track (Tiers 1–50)</h4>
@@ -488,74 +489,84 @@
 
     // Manually set Regular Track rewards (T1-T50) — conservative on high-tier potions, elixirs, and Season 1 Eggs
     const REGULAR_TRACK_REWARDS = {
-      1: { label: "Luck Potion T1 x1", potion: { tier: 1, qty: 1 } },
-      2: { label: "Green Fragment x5", fragment: { id: "green_fragment", qty: 5 } },
-      3: { label: "Luck Potion T1 x1", potion: { tier: 1, qty: 1 } },
-      4: { label: "Blue Fragment x5", fragment: { id: "blue_fragment", qty: 5 } },
-      5: { label: "Luck Potion T2 x1", potion: { tier: 2, qty: 1 } },
-      6: { label: "Purple Fragment x4", fragment: { id: "purple_fragment", qty: 4 } },
-      7: { label: "Luck Potion T1 x2", potion: { tier: 1, qty: 2 } },
-      8: { label: "Green Fragment x6", fragment: { id: "green_fragment", qty: 6 } },
-      9: { label: "Luck Potion T2 x1", potion: { tier: 2, qty: 1 } },
-      10: { label: "Season 1 Egg x1", egg: { id: SEASON_1_EGG_ID, qty: 1 } },
-      11: { label: "Blue Fragment x6", fragment: { id: "blue_fragment", qty: 6 } },
-      12: { label: "Luck Potion T2 x1", potion: { tier: 2, qty: 1 } },
-      13: { label: "Rainbow Fragment x3", fragment: { id: "rainbow_fragment", qty: 3 } },
-      14: { label: "Luck Potion T1 x2", potion: { tier: 1, qty: 2 } },
-      15: { label: "Luck Potion T3 x1", potion: { tier: 3, qty: 1 } },
-      16: { label: "Green Fragment x8", fragment: { id: "green_fragment", qty: 8 } },
-      17: { label: "Luck Potion T2 x1", potion: { tier: 2, qty: 1 } },
-      18: { label: "Purple Fragment x6", fragment: { id: "purple_fragment", qty: 6 } },
-      19: { label: "Luck Potion T3 x1", potion: { tier: 3, qty: 1 } },
-      20: { label: "Egg Elixir x1", elixir: { id: "egg_elixir", qty: 1 } },
-      21: { label: "Blue Fragment x8", fragment: { id: "blue_fragment", qty: 8 } },
-      22: { label: "Luck Potion T2 x2", potion: { tier: 2, qty: 2 } },
-      23: { label: "Rainbow Fragment x5", fragment: { id: "rainbow_fragment", qty: 5 } },
-      24: { label: "Luck Potion T3 x1", potion: { tier: 3, qty: 1 } },
+      1:  { label: "Luck Potion T1 x1", potion: { tier: 1, qty: 1 } },
+      2:  { label: "Luck Potion T1 x2", potion: { tier: 1, qty: 2 } },
+      3:  { label: "Luck Potion T1 x3", potion: { tier: 1, qty: 3 } },
+      4:  { label: "Luck Potion T2 x1", potion: { tier: 2, qty: 1 } },
+      5:  { label: "Season 1 Egg x5", egg: { id: SEASON_1_EGG_ID, qty: 5 } },
+      6:  { label: "Luck Potion T2 x2", potion: { tier: 2, qty: 2 } },
+      7:  { label: "Luck Potion T2 x3", potion: { tier: 2, qty: 3 } },
+      8:  { label: "Green Fragment x1", fragment: { id: "green_fragment", qty: 1 } },
+      9:  { label: "Luck Potion T3 x1", potion: { tier: 3, qty: 1 } },
+      10: { label: "Season 1 Egg x8", egg: { id: SEASON_1_EGG_ID, qty: 8 } },
+      11: { label: "Luck Potion T3 x2", potion: { tier: 3, qty: 2 } },
+      12: { label: "Luck Potion T3 x3", potion: { tier: 3, qty: 3 } },
+      13: { label: "Luck Potion T4 x1", potion: { tier: 4, qty: 1 } },
+      14: { label: "Blue Fragment x1", fragment: { id: "blue_fragment", qty: 1 } },
+      15: { label: "Season 1 Egg x10", egg: { id: SEASON_1_EGG_ID, qty: 10 } },
+      16: { label: "Luck Potion T4 x2", potion: { tier: 4, qty: 2 } },
+      17: { label: "Luck Potion T4 x3", potion: { tier: 4, qty: 3 } },
+      18: { label: "Luck Potion T4 x4", potion: { tier: 4, qty: 4 } },
+      19: { label: "Luck Potion T5 x1", potion: { tier: 5, qty: 1 } },
+      20: { label: "Season 1 Egg x15", egg: { id: SEASON_1_EGG_ID, qty: 15 } },
+      21: { label: "Luck Potion T5 x2", potion: { tier: 5, qty: 2 } },
+      22: { label: "Egg Elixir x1", elixir: { id: "egg_elixir", qty: 1 } },
+      23: { label: "Luck Potion T5 x3", potion: { tier: 5, qty: 3 } },
+      24: { label: "Luck Potion T5 x4", potion: { tier: 5, qty: 4 } },
       25: { label: "Lunar Deity + Shiny Lunar Deity", pets: [{ id: "lunar_deity", variant: "none" }, { id: "lunar_deity", variant: "shiny" }] },
-      26: { label: "Green Fragment x10", fragment: { id: "green_fragment", qty: 10 } },
-      27: { label: "Luck Potion T3 x1", potion: { tier: 3, qty: 1 } },
-      28: { label: "Purple Fragment x8", fragment: { id: "purple_fragment", qty: 8 } },
-      29: { label: "Luck Potion T4 x1", potion: { tier: 4, qty: 1 } },
-      30: { label: "Season 1 Egg x1", egg: { id: SEASON_1_EGG_ID, qty: 1 } },
-      31: { label: "Blue Fragment x10", fragment: { id: "blue_fragment", qty: 10 } },
-      32: { label: "Luck Potion T3 x1", potion: { tier: 3, qty: 1 } },
-      33: { label: "Rainbow Fragment x6", fragment: { id: "rainbow_fragment", qty: 6 } },
-      34: { label: "Luck Potion T4 x1", potion: { tier: 4, qty: 1 } },
-      35: { label: "Egg Elixir x1", elixir: { id: "egg_elixir", qty: 1 } },
-      36: { label: "Green Fragment x12", fragment: { id: "green_fragment", qty: 12 } },
-      37: { label: "Luck Potion T4 x1", potion: { tier: 4, qty: 1 } },
-      38: { label: "Purple Fragment x10", fragment: { id: "purple_fragment", qty: 10 } },
-      39: { label: "Luck Potion T5 x1", potion: { tier: 5, qty: 1 } },
-      40: { label: "Season 1 Egg x1", egg: { id: SEASON_1_EGG_ID, qty: 1 } },
-      41: { label: "Blue Fragment x12", fragment: { id: "blue_fragment", qty: 12 } },
-      42: { label: "Luck Potion T4 x1", potion: { tier: 4, qty: 1 } },
-      43: { label: "Rainbow Fragment x8", fragment: { id: "rainbow_fragment", qty: 8 } },
-      44: { label: "Luck Potion T5 x1", potion: { tier: 5, qty: 1 } },
-      45: { label: "Infinity Elixir x1", elixir: { id: "infinity_elixir", qty: 1 } },
-      46: { label: "Green Fragment x15", fragment: { id: "green_fragment", qty: 15 } },
-      47: { label: "Luck Potion T6 x1", potion: { tier: 6, qty: 1 } },
-      48: { label: "Season 1 Egg x1", egg: { id: SEASON_1_EGG_ID, qty: 1 } },
-      49: { label: "Luck Potion T7 x1", potion: { tier: 7, qty: 1 } },
+      26: { label: "Luck Potion T6 x1", potion: { tier: 6, qty: 1 } },
+      27: { label: "Purple Fragment x1", fragment: { id: "purple_fragment", qty: 1 } },
+      28: { label: "Luck Potion T6 x2", potion: { tier: 6, qty: 2 } },
+      29: { label: "Luck Potion T6 x3", potion: { tier: 6, qty: 3 } },
+      30: { label: "Season 1 Egg x20", egg: { id: SEASON_1_EGG_ID, qty: 20 } },
+      31: { label: "Luck Potion T6 x4", potion: { tier: 6, qty: 4 } },
+      32: { label: "Luck Potion T7 x1", potion: { tier: 7, qty: 1 } },
+      33: { label: "Season 1 Egg x25", egg: { id: SEASON_1_EGG_ID, qty: 25 } },
+      34: { label: "Luck Potion T7 x2", potion: { tier: 7, qty: 2 } },
+      35: { label: "Rainbow Fragment x1", fragment: { id: "rainbow_fragment", qty: 1 } },
+      36: { label: "Luck Potion T7 x3", potion: { tier: 7, qty: 3 } },
+      37: { label: "Season 1 Egg x35", egg: { id: SEASON_1_EGG_ID, qty: 35 } },
+      38: { label: "Luck Potion T7 x4", potion: { tier: 7, qty: 4 } },
+      39: { label: "Egg Elixir x1", elixir: { id: "egg_elixir", qty: 1 } },
+      40: { label: "Season 1 Egg x45", egg: { id: SEASON_1_EGG_ID, qty: 45 } },
+      41: { label: "Luck Potion T7 x5", potion: { tier: 7, qty: 5 } },
+      42: { label: "Season 1 Egg x50", egg: { id: SEASON_1_EGG_ID, qty: 50 } },
+      43: { label: "Infinity Elixir x1", elixir: { id: "infinity_elixir", qty: 1 } },
+      44: { label: "Luck Potion T7 x6", potion: { tier: 7, qty: 6 } },
+      45: { label: "Season 1 Egg x65", egg: { id: SEASON_1_EGG_ID, qty: 65 } },
+      46: { label: "Luck Potion T7 x7", potion: { tier: 7, qty: 7 } },
+      47: { label: "Season 1 Egg x75", egg: { id: SEASON_1_EGG_ID, qty: 75 } },
+      48: { label: "Luck Potion T7 x8", potion: { tier: 7, qty: 8 } },
+      49: { label: "Season 1 Egg x100", egg: { id: SEASON_1_EGG_ID, qty: 100 } },
       50: { label: "Solar Deity + Shiny Solar Deity", pets: [{ id: "solar_deity", variant: "none" }, { id: "solar_deity", variant: "shiny" }] }
     };
 
-    // Weighted pool for Infinite Track — low odds for high-tier potions, elixirs, and Season 1 Eggs
+            // Weighted pool for Infinite Track — low odds for high-tier potions, elixirs, and Season 1 Eggs
     const INFINITE_REWARD_POOL = [
-      { weight: 22, label: "Green Fragment x4", fragment: { id: "green_fragment", qty: 4 } },
-      { weight: 18, label: "Blue Fragment x4", fragment: { id: "blue_fragment", qty: 4 } },
-      { weight: 14, label: "Purple Fragment x3", fragment: { id: "purple_fragment", qty: 3 } },
-      { weight: 10, label: "Rainbow Fragment x2", fragment: { id: "rainbow_fragment", qty: 2 } },
-      { weight: 12, label: "Luck Potion T1 x1", potion: { tier: 1, qty: 1 } },
-      { weight: 8,  label: "Luck Potion T2 x1", potion: { tier: 2, qty: 1 } },
-      { weight: 5,  label: "Luck Potion T3 x1", potion: { tier: 3, qty: 1 } },
-      { weight: 3,  label: "Luck Potion T4 x1", potion: { tier: 4, qty: 1 } },
-      { weight: 2,  label: "Luck Potion T5 x1", potion: { tier: 5, qty: 1 } },
-      { weight: 1,  label: "Luck Potion T6 x1", potion: { tier: 6, qty: 1 } },
-      { weight: 0.4, label: "Luck Potion T7 x1", potion: { tier: 7, qty: 1 } },
-      { weight: 2.0, label: "Egg Elixir x1", elixir: { id: "egg_elixir", qty: 1 } },
-      { weight: 0.6, label: "Infinity Elixir x1", elixir: { id: "infinity_elixir", qty: 1 } },
-      { weight: 2.0, label: "Season 1 Egg x1", egg: { id: SEASON_1_EGG_ID, qty: 1 } }
+      // Fragments: really rare, strictly x1
+      { weight: 1.5, label: "Green Fragment x1", fragment: { id: "green_fragment", qty: 1 } },
+      { weight: 1.2, label: "Blue Fragment x1", fragment: { id: "blue_fragment", qty: 1 } },
+      { weight: 1.0, label: "Purple Fragment x1", fragment: { id: "purple_fragment", qty: 1 } },
+      { weight: 0.8, label: "Rainbow Fragment x1", fragment: { id: "rainbow_fragment", qty: 1 } },
+      // Elixirs: really rare, strictly x1
+      { weight: 1.2, label: "Egg Elixir x1", elixir: { id: "egg_elixir", qty: 1 } },
+      { weight: 0.5, label: "Infinity Elixir x1", elixir: { id: "infinity_elixir", qty: 1 } },
+      // Luck Potions
+      { weight: 18,  label: "Luck Potion T1 x1", potion: { tier: 1, qty: 1 } },
+      { weight: 14,  label: "Luck Potion T2 x1", potion: { tier: 2, qty: 1 } },
+      { weight: 10,  label: "Luck Potion T3 x1", potion: { tier: 3, qty: 1 } },
+      { weight: 6,   label: "Luck Potion T4 x1", potion: { tier: 4, qty: 1 } },
+      { weight: 3.5, label: "Luck Potion T5 x1", potion: { tier: 5, qty: 1 } },
+      { weight: 1.8, label: "Luck Potion T6 x1", potion: { tier: 6, qty: 1 } },
+      { weight: 0.8, label: "Luck Potion T7 x1", potion: { tier: 7, qty: 1 } },
+      // Season 1 Eggs: 5 to 100 (100 is way rarer)
+      { weight: 14,  label: "Season 1 Egg x5", egg: { id: SEASON_1_EGG_ID, qty: 5 } },
+      { weight: 9,   label: "Season 1 Egg x10", egg: { id: SEASON_1_EGG_ID, qty: 10 } },
+      { weight: 5,   label: "Season 1 Egg x20", egg: { id: SEASON_1_EGG_ID, qty: 20 } },
+      { weight: 2.5, label: "Season 1 Egg x35", egg: { id: SEASON_1_EGG_ID, qty: 35 } },
+      { weight: 1.2, label: "Season 1 Egg x50", egg: { id: SEASON_1_EGG_ID, qty: 50 } },
+      { weight: 0.5, label: "Season 1 Egg x75", egg: { id: SEASON_1_EGG_ID, qty: 75 } },
+      { weight: 0.15, label: "Season 1 Egg x100", egg: { id: SEASON_1_EGG_ID, qty: 100 } }
     ];
 
     function rollInfiniteReward() {
@@ -825,12 +836,30 @@
       return v.split("_").map(x => x[0].toUpperCase() + x.slice(1)).join(" ");
     }
 
+    const ODDS_SUFFIXES = [
+      { v: 1e33, s: "Dc" },
+      { v: 1e30, s: "No" },
+      { v: 1e27, s: "Oc" },
+      { v: 1e24, s: "Sp" },
+      { v: 1e21, s: "Sx" },
+      { v: 1e18, s: "Qn" },
+      { v: 1e15, s: "Qd" },
+      { v: 1e12, s: "T" },
+      { v: 1e9,  s: "B" },
+      { v: 1e6,  s: "M" },
+      { v: 1e3,  s: "K" }
+    ];
+
     function formatOdds(chancePercent) {
       if (chancePercent <= 0) return "Guaranteed";
       const oneIn = 100 / chancePercent;
-      if (oneIn >= 1e9) return `1/${(oneIn / 1e9).toFixed(oneIn % 1e9 < 0.05e9 ? 0 : 1)}B`;
-      if (oneIn >= 1e6) return `1/${(oneIn / 1e6).toFixed(oneIn % 1e6 < 0.05e6 ? 0 : 1)}M`;
-      if (oneIn >= 1e3) return `1/${(oneIn / 1e3).toFixed(oneIn % 1e3 < 0.05e3 ? 0 : 1)}K`;
+      for (const { v, s } of ODDS_SUFFIXES) {
+        if (oneIn >= v) {
+          const scaled = oneIn / v;
+          const rounded = Number(scaled.toFixed(scaled >= 100 ? 0 : 1));
+          return `1/${rounded}${s}`;
+        }
+      }
       if (oneIn < 10) return `${chancePercent.toFixed(chancePercent >= 10 ? 1 : 2)}%`;
       return `1/${Math.round(oneIn)}`;
     }
@@ -1027,11 +1056,8 @@
       const luckMult = affected ? getEffectiveLuck() : 1;
       const { shinyOneIn, mythicOneIn, xlOneIn } = getVariantOddsInfo();
       const pShiny = 1 / shinyOneIn;
-      const pNormalShiny = 1 - pShiny;
       const pMythic = 1 / mythicOneIn;
-      const pNoMythic = 1 - pMythic;
       const pXl = 1 / xlOneIn;
-      const pNoXl = 1 - pXl;
 
       const entries = [];
       for (const pet of egg.pets) {
@@ -1040,18 +1066,18 @@
         const canXl = HIGH_TIER_RARITIES.has(pet.rarity);
 
         const variants = [
-          { v: "none", m: pNormalShiny * (canMythic ? pNoMythic : 1) * (canXl ? pNoXl : 1) },
-          { v: "shiny", m: pShiny * (canMythic ? pNoMythic : 1) * (canXl ? pNoXl : 1) }
+          { v: "none", m: 1 },
+          { v: "shiny", m: pShiny }
         ];
         if (canMythic) {
-          variants.push({ v: "mythic", m: pNormalShiny * pMythic * (canXl ? pNoXl : 1) });
-          variants.push({ v: "shiny_mythic", m: pShiny * pMythic * (canXl ? pNoXl : 1) });
+          variants.push({ v: "mythic", m: pMythic });
+          variants.push({ v: "shiny_mythic", m: pShiny * pMythic });
         }
         if (canXl) {
-          variants.push({ v: "xl", m: pNormalShiny * (canMythic ? pNoMythic : 1) * pXl });
-          variants.push({ v: "xl_shiny", m: pShiny * (canMythic ? pNoMythic : 1) * pXl });
+          variants.push({ v: "xl", m: pXl });
+          variants.push({ v: "xl_shiny", m: pShiny * pXl });
           if (canMythic) {
-            variants.push({ v: "xl_mythic", m: pNormalShiny * pMythic * pXl });
+            variants.push({ v: "xl_mythic", m: pMythic * pXl });
             variants.push({ v: "xl_shiny_mythic", m: pShiny * pMythic * pXl });
           }
         }
@@ -1097,7 +1123,7 @@
       const ht = document.getElementById("hourlyResetTimer");
       const dt = document.getElementById("dailyResetTimer");
       if (ht) ht.textContent = `Resets in: ${formatDuration(getMsUntilHourlyReset())}`;
-      if (dt) dt.textContent = `Resets in: ${formatDuration(getMsUntilSlovakiaMidnight())} (12:00 AM Slovakia)`;
+      if (dt) dt.textContent = `Resets in: ${formatDuration(getMsUntilSlovakiaMidnight())}`;
     }
 
     function renderAll() {
@@ -1246,16 +1272,21 @@
       document.getElementById("btnClaimInfinite").disabled = infAvail === 0;
       document.getElementById("seasonLog").textContent = seasonLogText;
 
-      document.getElementById("infiniteTrackGrid").innerHTML = save.infinite_queue.slice(0, INFINITE_QUEUE_SIZE).map((r, idx) => {
-        const stepNum = (save.infinite_claims_used || 0) + idx + 1;
-        const ready = idx < infAvail;
-        return `
-          <div class="tier-card ${ready ? "ready" : ""}">
-            <div class="tier-head"><span>∞ #${stepNum}</span><span>${ready ? "READY" : `${(SEASON_TIER_REQUIREMENTS[SEASON_MAX_TIER] + stepNum * INFINITE_STEP).toLocaleString()} SP`}</span></div>
-            <div class="note">${r.label}</div>
-          </div>
-        `;
-      }).join("");
+      const unlockedInf = tier >= SEASON_MAX_TIER;
+      document.getElementById("infiniteTrackLockNote").style.display = unlockedInf ? "none" : "block";
+      document.getElementById("infiniteTrackGrid").style.display = unlockedInf ? "grid" : "none";
+      if (unlockedInf) {
+        document.getElementById("infiniteTrackGrid").innerHTML = save.infinite_queue.slice(0, INFINITE_QUEUE_SIZE).map((r, idx) => {
+          const stepNum = (save.infinite_claims_used || 0) + idx + 1;
+          const ready = idx < infAvail;
+          return `
+            <div class="tier-card ${ready ? "ready" : ""}">
+              <div class="tier-head"><span>∞ #${stepNum}</span><span>${ready ? "READY" : `${(SEASON_TIER_REQUIREMENTS[SEASON_MAX_TIER] + stepNum * INFINITE_STEP).toLocaleString()} SP`}</span></div>
+              <div class="note">${r.label}</div>
+            </div>
+          `;
+        }).join("");
+      }
 
       document.getElementById("regularTrackGrid").innerHTML = Array.from({ length: SEASON_MAX_TIER }, (_, i) => {
         const t = i + 1;
