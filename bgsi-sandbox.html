@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BGSI Sandbox — Solo Edition</title>
+  <style>
+    :root {
+      --bg: #0c0f1a;
+      --panel: #14192b;
+      --panel-2: #1c233b;
+      --border: #2a3354;
+      --text: #eef2ff;
+      --muted: #93a1c6;
+      --accent: #5865f2;
+      --accent-2: #9b59b6;
+      --good: #2ecc71;
+      --legendary: #e67e22;
+      --secret: #f1c40f;
+      --celestial: #00ffff;
+      --infinity: #ff00ff;
+      --void: #9b59b6;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top, #1b2342 0%, var(--bg) 58%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      backdrop-filter: blur(12px);
+      background: rgba(12, 15, 26, 0.88);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand { font-weight: 800; font-size: 16px; }
+    .stats-bar { display: flex; flex-wrap: wrap; gap: 7px; }
+    .stat {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+    .stat span { color: var(--muted); }
+
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 18px 0;
+      max-width: 1320px;
+      margin: 0 auto;
+    }
+    .tab-btn {
+      background: var(--panel);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 13px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--accent); }
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      border-color: transparent;
+    }
+
+    main { max-width: 1320px; margin: 0 auto; padding: 14px 18px 44px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .hatch-layout { display: grid; grid-template-columns: 280px 1fr; gap: 16px; }
+    @media (max-width: 900px) { .hatch-layout { grid-template-columns: 1fr; } }
+
+    .egg-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      color: var(--text);
+      cursor: pointer;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .egg-btn.selected { border-color: #93b0ff; background: #232c4c; }
+    .egg-btn img { width: 38px; height: 38px; object-fit: contain; border-radius: 8px; background: rgba(0,0,0,0.25); }
+
+    .stage { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 6px 0 14px; }
+    .egg-img {
+      width: 108px; height: 108px; object-fit: contain; margin: 10px 0 14px;
+      filter: drop-shadow(0 12px 24px rgba(88, 101, 242, 0.35));
+    }
+    .egg-img.shake { animation: shake 0.45s ease-in-out; }
+    @keyframes shake {
+      0%,100% { transform: rotate(0deg) scale(1); }
+      20% { transform: rotate(-12deg) scale(1.06); }
+      40% { transform: rotate(11deg) scale(1.08); }
+      60% { transform: rotate(-9deg) scale(1.05); }
+      80% { transform: rotate(8deg) scale(1.02); }
+    }
+
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 10px; }
+    button.primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; border: none; border-radius: 10px; padding: 10px 16px; font-weight: 700; cursor: pointer; }
+    button.good { background: var(--good); color: #07190e; border: none; border-radius: 10px; padding: 10px 15px; font-weight: 700; cursor: pointer; }
+    button.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; font-weight: 600; cursor: pointer; }
+    button.danger { background: rgba(231, 76, 60, 0.18); color: #fca5a5; border: 1px solid rgba(231, 76, 60, 0.5); border-radius: 10px; padding: 8px 12px; font-weight: 600; cursor: pointer; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 12px; margin-top: 12px; }
+    .pet-card { position: relative; background: var(--panel-2); border: 2px solid var(--border); border-radius: 14px; padding: 10px; text-align: center; }
+    .pet-card[data-rarity="Legendary"] { border-color: var(--legendary); }
+    .pet-card[data-rarity="Secret"] { border-color: var(--secret); box-shadow: 0 0 16px rgba(241, 196, 15, 0.18); }
+    .pet-card[data-rarity="Celestial"] { border-color: var(--celestial); box-shadow: 0 0 18px rgba(0, 255, 255, 0.2); }
+    .pet-card[data-rarity="Infinity"] { border-color: var(--infinity); box-shadow: 0 0 20px rgba(255, 0, 255, 0.22); }
+    .pet-card[data-rarity="Void"], .pet-card[data-rarity="VOID"] { border-color: var(--void); box-shadow: 0 0 22px rgba(155, 89, 182, 0.35); }
+
+    .pet-art { width: 92px; height: 92px; margin: 0 auto 8px; border-radius: 12px; background: rgba(12, 15, 26, 0.55); display: grid; place-items: center; overflow: hidden; }
+    .pet-art img { width: 100%; height: 100%; object-fit: contain; }
+    .pet-name { font-weight: 700; font-size: 13px; }
+    .pet-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .badge-count { position: absolute; top: 7px; right: 7px; background: rgba(0,0,0,0.82); border: 1px solid rgba(255,255,255,0.2); border-radius: 999px; padding: 2px 7px; font-size: 11px; font-weight: 700; }
+    .badge-xl { position: absolute; top: 7px; left: 7px; background: linear-gradient(135deg, #f59e0b, #ef4444); color: #fff; border-radius: 6px; padding: 2px 5px; font-size: 10px; font-weight: 900; }
+
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
+    input, select { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 8px 11px; font-size: 13px; }
+    .bar-wrap { width: 100%; height: 12px; background: #0c0f1a; border-radius: 999px; overflow: hidden; margin: 8px 0; border: 1px solid var(--border); }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--infinity)); transition: width 0.25s ease; }
+    .note { color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .toast { position: fixed; right: 18px; bottom: 18px; z-index: 60; background: #17203d; border: 1px solid var(--accent); color: #fff; padding: 10px 14px; border-radius: 12px; font-size: 13px; opacity: 0; transition: 0.2s; }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><span>BGSI Sandbox (Solo)</span></div>
+    <div class="stats-bar" id="statsBar"></div>
+  </header>
+
+  <nav>
+    <button class="tab-btn active" data-tab="hatch">Hatch / Auto-Hatch</button>
+    <button class="tab-btn" data-tab="inventory">Inventory</button>
+    <button class="tab-btn" data-tab="craft">Craft (10→1)</button>
+    <button class="tab-btn" data-tab="potions">Potions &amp; Boosts</button>
+    <button class="tab-btn" data-tab="fragments">Fragments</button>
+    <button class="tab-btn" data-tab="season">Season Pass</button>
+    <button class="tab-btn" data-tab="quests">Quests</button>
+    <button class="tab-btn" data-tab="redeem">Redeem</button>
+    <button class="tab-btn" data-tab="exists">Exists</button>
+  </nav>
+
+  <main>
+    <section id="tab-hatch" class="tab-panel active">
+      <div class="hatch-layout">
+        <div class="card"><h3 style="margin:0 0 10px;">Eggs</h3><div id="eggList"></div></div>
+        <div class="card">
+          <div class="stage">
+            <div id="eggTitle" style="font-size:20px;font-weight:800;"></div>
+            <img id="eggImg" class="egg-img" src="" alt="Egg" />
+            <div class="controls">
+              <button class="primary" id="btnHatch">Hatch</button>
+              <button class="good" id="btnAuto">Start Auto-Hatch</button>
+              <button class="secondary" id="btnClearSession">Clear Session</button>
+            </div>
+            <div class="note" id="hatchMeta"></div>
+          </div>
+          <h4 style="margin:8px 0 0;">Session Grid</h4>
+          <div class="grid" id="sessionGrid"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-inventory" class="tab-panel">
+      <div class="card">
+        <div class="row" style="background:transparent;border:none;padding:0 0 10px;">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <strong id="invOwnerLabel">Viewing: Your Inventory</strong>
+            <select id="invRarity">
+              <option value="ALL">All Rarities</option>
+              <option value="Void">Void</option>
+              <option value="Infinity">Infinity</option>
+              <option value="Celestial">Celestial</option>
+              <option value="Secret">Secret</option>
+              <option value="Legendary">Legendary</option>
+            </select>
+            <select id="invVariant">
+              <option value="ALL">All Variants</option>
+              <option value="none">Normal</option>
+              <option value="shiny">Shiny</option>
+              <option value="mythic">Mythic</option>
+              <option value="shiny_mythic">Shiny Mythic</option>
+              <option value="xl">XL</option>
+              <option value="xl_shiny">XL Shiny</option>
+              <option value="xl_mythic">XL Mythic</option>
+              <option value="xl_shiny_mythic">XL Shiny Mythic</option>
+            </select>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button class="secondary" id="btnExportSave">Export Save (.json)</button>
+            <button class="secondary" id="btnImportSave">Import Save (.json)</button>
+            <input type="file" id="importFileInput" accept=".json,application/json" style="display:none;" />
+            <button class="danger" id="btnResetAll">Reset All (Local)</button>
+          </div>
+        </div>
+        <div id="invEggsBox" style="margin-bottom:12px;"></div>
+        <div class="grid" id="inventoryGrid"></div>
+      </div>
+    </section>
+
+    <section id="tab-craft" class="tab-panel">
+      <div class="card">
+        <h3 style="margin:0 0 6px;">Craft (10 → 1 Shiny Upgrade)</h3>
+        <p class="note">Matches your bot's <code>/craft</code> recipe: 10 Normal → 1 Shiny, or 10 Mythic → 1 Shiny Mythic (Timberdoodle Mythic excluded).</p>
+        <div id="craftList"></div>
+      </div>
+    </section>
+
+    <section id="tab-potions" class="tab-panel">
+      <div class="card">
+        <h3 style="margin:0 0 8px;">Potions, Elixirs &amp; Daily Boost</h3>
+        <div id="activeBuffsBox" class="note" style="margin-bottom:12px;"></div>
+        <div class="controls" style="justify-content:flex-start;">
+          <button class="primary" id="btnDailyBoost">Claim Daily Boost (15m 2x Luck + T1)</button>
+          <button class="secondary" id="btnUseAllPotions">Use ALL Potions &amp; Elixirs</button>
+        </div>
+        <div id="potionList"></div>
+      </div>
+    </section>
+
+    <section id="tab-fragments" class="tab-panel">
+      <div class="card">
+        <h3 style="margin:0 0 6px;">Fragments (Max 250 Each)</h3>
+        <p class="note">Up to 2x multiplier per fragment + 1 bonus Egg Hatch when maxed.</p>
+        <div id="fragmentList"></div>
+        <button class="primary" id="btnUseAllFragments">Use All Usable Fragments</button>
+      </div>
+    </section>
+
+    <section id="tab-season" class="tab-panel">
+      <div class="card">
+        <h3 style="margin:0 0 6px;">Season 1: Bubble Pass</h3>
+        <div id="seasonText" class="note"></div>
+        <div class="bar-wrap"><div class="bar-fill" id="seasonBar" style="width:0%"></div></div>
+        <div class="controls" style="justify-content:flex-start;">
+          <button class="good" id="btnClaimSeason">Claim Tier Rewards</button>
+          <button class="danger" id="btnClaimInfinite">Claim ALL Infinite</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-quests" class="tab-panel">
+      <div class="card"><h3 style="margin:0 0 8px;">Hourly &amp; Daily Quests</h3><div id="questList"></div></div>
+    </section>
+
+    <section id="tab-redeem" class="tab-panel">
+      <div class="card">
+        <h3 style="margin:0 0 8px;">Redeem Codes</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input id="codeInput" placeholder="ELIXIRS, FRAGMENTS, TESTINGFRAGMENTS, TESTINGPOTIONS, TESTINGSEASON" style="min-width:340px;" />
+          <button class="primary" id="btnRedeem">Redeem</button>
+        </div>
+        <p class="note" style="margin-top:10px;">Codes from your bot: <code>ELIXIRS</code>, <code>FRAGMENTS</code>, <code>TESTINGFRAGMENTS</code>, <code>TESTINGPOTIONS</code>, <code>TESTINGSEASON</code>.</p>
+      </div>
+    </section>
+
+    <section id="tab-exists" class="tab-panel">
+      <div class="card"><h3 style="margin:0 0 8px;">Global Exists (Legendary+)</h3><div id="existsList"></div></div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const EGGS = {
+      common_egg: {
+        id: "common_egg",
+        name: "Common Egg",
+        image: "https://i.postimg.cc/SKpSC5rg/Common-Egg.webp",
+        affectedByLuck: true,
+        pets: [
+          {
+            id: "king_doggy", name: "King Doggy", rarity: "Secret", chance: 0.1,
+            image: "https://i.postimg.cc/VvFHzLLm/King-Doggy.webp",
+            variantImages: {
+              shiny: "https://i.postimg.cc/qv6hRmfD/Shiny-King-Doggy.webp",
+              mythic: "https://i.postimg.cc/9FWVSYjq/Mythic-King-Doggy.webp",
+              shiny_mythic: "https://i.postimg.cc/NfgYVkwH/Shiny-Mythic-King-Doggy.webp"
+            }
+          },
+          {
+            id: "timberdoodle", name: "Timberdoodle", rarity: "Secret", chance: 0.01, hasMythic: false,
+            image: "https://i.postimg.cc/L4kWtvk5/Timberdoodle.webp",
+            variantImages: { shiny: "https://i.postimg.cc/Hk8cxSGh/Shiny-Timberdoodle.webp" }
+          }
+        ]
+      }
+    };
+
+    const SEASON_1_EGG_ID = "season_1_egg";
+    const INVENTORY_EGGS = {
+      [SEASON_1_EGG_ID]: {
+        id: SEASON_1_EGG_ID, name: "Season 1 Egg", rarity: "Legendary",
+        image: "https://i.postimg.cc/SKpSC5rg/Common-Egg.webp", affectedByLuck: false,
+        pets: [
+          {
+            id: "ophanim", name: "Ophanim", rarity: "Legendary", chance: 0.05,
+            image: "https://cdn.discordapp.com/emojis/1584276326943301702.png",
+            variantImages: {
+              shiny: "https://cdn.discordapp.com/emojis/1584276323440926922.png",
+              mythic: "https://cdn.discordapp.com/emojis/1584276317375959131.png",
+              shiny_mythic: "https://cdn.discordapp.com/emojis/1584276320190337114.png"
+            }
+          },
+          {
+            id: "seraph", name: "Seraph", rarity: "Secret", chance: 0.002,
+            image: "https://cdn.discordapp.com/emojis/1584276774815268965.png",
+            variantImages: {
+              shiny: "https://cdn.discordapp.com/emojis/1584276771715551334.png",
+              mythic: "https://cdn.discordapp.com/emojis/1584276768871817298.png",
+              shiny_mythic: "https://cdn.discordapp.com/emojis/1584276766816739358.png"
+            }
+          }
+        ]
+      }
+    };
+
+    const SEASON_SPECIAL_PETS = [
+      { id: "lunar_deity", name: "Lunar Deity", rarity: "Legendary", chance: 100, image: "https://cdn.discordapp.com/emojis/1584277085176860743.png", variantImages: { shiny: "https://cdn.discordapp.com/emojis/1584277082530127952.png" } },
+      { id: "solar_deity", name: "Solar Deity", rarity: "Legendary", chance: 100, image: "https://cdn.discordapp.com/emojis/1584277079879450704.png", variantImages: { shiny: "https://cdn.discordapp.com/emojis/1584277077375324222.png" } },
+      {
+        id: "crescent_empress", name: "Crescent Empress", rarity: "Legendary", chance: 1,
+        image: "https://cdn.discordapp.com/emojis/1584277332817084537.png",
+        variantImages: {
+          shiny: "https://cdn.discordapp.com/emojis/1584277330946170912.png",
+          mythic: "https://cdn.discordapp.com/emojis/1584277328668926113.png",
+          shiny_mythic: "https://cdn.discordapp.com/emojis/1584277326148145305.png"
+        }
+      },
+      {
+        id: "avernus", name: "Avernus", rarity: "Secret", chance: 0.1,
+        image: "https://cdn.discordapp.com/emojis/1584277585028980906.png",
+        variantImages: {
+          shiny: "https://cdn.discordapp.com/emojis/1584277582902460627.png",
+          mythic: "https://cdn.discordapp.com/emojis/1584277580213911712.png",
+          shiny_mythic: "https://cdn.discordapp.com/emojis/1584277577701527652.png"
+        }
+      }
+    ];
+
+    const HIGH_TIER_RARITIES = new Set(["Void", "VOID", "Infinity", "Celestial", "Secret", "Legendary"]);
+    const RARITY_RANK = { VOID: 10, Void: 10, Infinity: 9, Celestial: 8, Secret: 7, Legendary: 6 };
+    const VARIANT_RANK = { xl_shiny_mythic: 7, xl_mythic: 6, xl_shiny: 5, xl: 4, shiny_mythic: 3, mythic: 2, shiny: 1, none: 0 };
+    const LUCK_POTION_BONUS = { 1: 0.1, 2: 0.25, 3: 0.5, 4: 0.75, 5: 1.25, 6: 2.0, 7: 3.0 };
+    const FRAGMENT_MAX = 250;
+    const FRAGMENTS = {
+      green_fragment: { id: "green_fragment", name: "Green Fragment", stat: "Luck" },
+      blue_fragment: { id: "blue_fragment", name: "Blue Fragment", stat: "Shiny Chance" },
+      purple_fragment: { id: "purple_fragment", name: "Purple Fragment", stat: "Mythic Chance" },
+      rainbow_fragment: { id: "rainbow_fragment", name: "Rainbow Fragment", stat: "XL Chance" }
+    };
+    const SEASON_TIER_REQUIREMENTS = [0, 400, 900, 1500, 2200, 3000, 3900, 4900, 6000, 7200, 8500, 10000, 11600, 13300, 15100, 17000];
+    const SEASON_MAX_TIER = 15;
+    const INFINITE_STEP = 1000;
+    const CRAFT_COST = 10;
+
+    const REDEEM_CODES = {
+      ELIXIRS: { elixirs: { egg_elixir: 1, infinity_elixir: 1 }, potions: {}, fragments: {}, seasonPoints: 0 },
+      FRAGMENTS: { elixirs: {}, potions: {}, fragments: { green_fragment: 5, blue_fragment: 5, purple_fragment: 5, rainbow_fragment: 5 }, seasonPoints: 0 },
+      TESTINGFRAGMENTS: { elixirs: {}, potions: {}, fragments: { green_fragment: 250, blue_fragment: 250, purple_fragment: 250, rainbow_fragment: 250 }, seasonPoints: 0 },
+      TESTINGPOTIONS: { elixirs: { egg_elixir: 1000, infinity_elixir: 1000 }, potions: { 7: 1000 }, fragments: {}, seasonPoints: 0 },
+      TESTINGSEASON: { elixirs: {}, potions: {}, fragments: {}, seasonPoints: 10000000 }
+    };
+
+    function getAllPets() {
+      const map = new Map();
+      for (const e of Object.values(EGGS)) for (const p of e.pets) map.set(p.id, p);
+      for (const e of Object.values(INVENTORY_EGGS)) for (const p of e.pets) map.set(p.id, p);
+      for (const p of SEASON_SPECIAL_PETS) map.set(p.id, p);
+      return [...map.values()];
+    }
+    const PET_BY_ID = Object.fromEntries(getAllPets().map(p => [p.id, p]));
+
+    const SAVE_KEY = "bgsi_bot_mirror_v1";
+    function defaultSave() {
+      return {
+        playerName: "Player_" + Math.floor(1000 + Math.random() * 9000),
+        luck: 1.0,
+        eggs_hatched: 0,
+        egg_hatches: { common_egg: 0 },
+        last_daily_boost: 0,
+        boost_expires_at: 0,
+        luck_potion_tier: 0,
+        luck_potion_expires: 0,
+        egg_elixir_expires: 0,
+        infinity_elixir_expires: 0,
+        potions: {},
+        elixirs: {},
+        eggs: {},
+        fragments: {},
+        redeemed: [],
+        season_points: 0,
+        season_claimed_tier: 0,
+        infinite_claims_used: 0,
+        inventory: {},
+        quests: {
+          hourly: [
+            { label: "Hatch 5 Eggs", target: 5, progress: 0, reward: 400, done: false },
+            { label: "Hatch 1 Legendary+ Pet", target: 1, progress: 0, reward: 450, done: false }
+          ],
+          daily: [
+            { label: "Hatch 30 Eggs", target: 30, progress: 0, reward: 2500, done: false },
+            { label: "Hatch 3 Legendary+ Pets", target: 3, progress: 0, reward: 3500, done: false }
+          ]
+        }
+      };
+    }
+
+    function loadSave() {
+      try { return { ...defaultSave(), ...JSON.parse(localStorage.getItem(SAVE_KEY) || "{}") }; }
+      catch { return defaultSave(); }
+    }
+    let save = loadSave();
+    let selectedEggId = "common_egg";
+    let sessionEntries = [];
+    let autoTimer = null;
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function syncPotionQueue() {
+      const now = Date.now();
+      if ((save.luck_potion_expires || 0) <= now) {
+        save.luck_potion_tier = 0;
+        save.luck_potion_expires = 0;
+      }
+    }
+
+    function fragMult(id) {
+      const used = Math.min(FRAGMENT_MAX, save.fragments[id]?.used || 0);
+      return 1 + used / FRAGMENT_MAX;
+    }
+
+    function bonusHatches() {
+      let b = 0;
+      for (const id of Object.keys(FRAGMENTS)) {
+        if ((save.fragments[id]?.used || 0) >= FRAGMENT_MAX) b += 1;
+      }
+      return b;
+    }
+
+    function getHatchCount() {
+      const base = (save.egg_elixir_expires || 0) > Date.now() ? 2 : 1;
+      return base + bonusHatches();
+    }
+
+    function getEffectiveLuck() {
+      syncPotionQueue();
+      const now = Date.now();
+      const potBonus = save.luck_potion_tier > 0 ? (LUCK_POTION_BONUS[save.luck_potion_tier] || 0) : 0;
+      let luck = save.luck + potBonus;
+      if ((save.boost_expires_at || 0) > now) luck *= 2;
+      if ((save.infinity_elixir_expires || 0) > now) luck *= 2;
+      luck *= fragMult("green_fragment");
+      return Number(luck.toFixed(2));
+    }
+
+    function formatVariant(v) {
+      if (!v || v === "none") return "Normal";
+      return v.split("_").map(x => x[0].toUpperCase() + x.slice(1)).join(" ");
+    }
+
+    function getPetImage(pet, v) {
+      if (v && v !== "none" && pet.variantImages?.[v]) return pet.variantImages[v];
+      if (v?.startsWith("xl_")) {
+        const base = v.replace(/^xl_/, "");
+        if (pet.variantImages?.[base]) return pet.variantImages[base];
+      }
+      return pet.image;
+    }
+
+    function addInventory(petId, v, amt = 1) {
+      const key = `${petId}::${v || "none"}`;
+      save.inventory[key] = (save.inventory[key] || 0) + amt;
+    }
+
+    function rollVariant(pet, infActive) {
+      const shinyOdds = Math.max(1, Math.round((infActive ? 20 : 40) / fragMult("blue_fragment")));
+      const mythicOdds = Math.max(1, Math.round((infActive ? 50 : 100) / fragMult("purple_fragment")));
+      const xlOdds = Math.max(1, Math.round((infActive ? 250 : 500) / fragMult("rainbow_fragment")));
+      const shiny = Math.random() < 1 / shinyOdds;
+      const mythic = pet.rarity !== "Common" && pet.hasMythic !== false && pet.id !== "timberdoodle" && Math.random() < 1 / mythicOdds;
+      const xl = HIGH_TIER_RARITIES.has(pet.rarity) && Math.random() < 1 / xlOdds;
+      const parts = [];
+      if (xl) parts.push("xl");
+      if (shiny) parts.push("shiny");
+      if (mythic) parts.push("mythic");
+      return parts.length ? parts.join("_") : "none";
+    }
+
+    function rollFromEgg(egg, count) {
+      syncPotionQueue();
+      const now = Date.now();
+      const affected = egg.affectedByLuck !== false;
+      const infActive = affected && (save.infinity_elixir_expires || 0) > now;
+      const dailyActive = affected && (save.boost_expires_at || 0) > now;
+      const potBonus = affected && save.luck_potion_tier > 0 ? (LUCK_POTION_BONUS[save.luck_potion_tier] || 0) : 0;
+
+      const pulls = [];
+      for (let i = 0; i < count; i++) {
+        let total = 0;
+        const weighted = egg.pets.map(pet => {
+          let w = pet.chance;
+          if (affected && HIGH_TIER_RARITIES.has(pet.rarity)) {
+            w *= save.luck + potBonus;
+            if (dailyActive) w *= 2;
+            if (infActive) w *= 2;
+            w *= fragMult("green_fragment");
+          }
+          total += w;
+          return { pet, w };
+        });
+        const pool = Math.max(100, total);
+        let r = Math.random() * pool;
+        let chosen = null;
+        for (const item of weighted) {
+          if (r < item.w) { chosen = item.pet; break; }
+          r -= item.w;
+        }
+        if (chosen) {
+          const variant = rollVariant(chosen, infActive);
+          pulls.push({ pet: chosen, variant });
+          addInventory(chosen.id, variant, 1);
+          if (HIGH_TIER_RARITIES.has(chosen.rarity)) bumpQuest("hatch_legendary", 1);
+        }
+      }
+      save.eggs_hatched += count;
+      save.egg_hatches[egg.id] = (save.egg_hatches[egg.id] || 0) + count;
+      save.season_points += count * 15;
+      bumpQuest("hatch", count);
+      return pulls;
+    }
+
+    function bumpQuest(kind, amt) {
+      for (const group of ["hourly", "daily"]) {
+        for (const q of save.quests[group] || []) {
+          if (q.done) continue;
+          if (kind === "hatch" && q.label.includes("Hatch") && !q.label.includes("Legendary")) q.progress += amt;
+          if (kind === "hatch_legendary" && q.label.includes("Legendary")) q.progress += amt;
+          if (q.progress >= q.target) {
+            q.progress = q.target;
+            q.done = true;
+            save.season_points += q.reward;
+          }
+        }
+      }
+    }
+
+    function persistSave() {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+    }
+
+    function doHatch(animate = true) {
+      const egg = EGGS[selectedEggId] || EGGS.common_egg;
+      const count = getHatchCount();
+      if (animate) {
+        const img = document.getElementById("eggImg");
+        img.classList.remove("shake");
+        void img.offsetWidth;
+        img.classList.add("shake");
+      }
+      const pulls = rollFromEgg(egg, count);
+      for (const p of pulls) {
+        const existing = sessionEntries.find(x => x.pet.id === p.pet.id && x.variant === p.variant);
+        if (existing) existing.count += 1;
+        else sessionEntries.unshift({ pet: p.pet, variant: p.variant, count: 1 });
+      }
+      sessionEntries.sort((a, b) => (RARITY_RANK[b.pet.rarity] || 0) - (RARITY_RANK[a.pet.rarity] || 0) || (VARIANT_RANK[b.variant] || 0) - (VARIANT_RANK[a.variant] || 0));
+      persistSave();
+      renderAll();
+    }
+
+    function cardHtml(pet, variant, count) {
+      const isXl = String(variant || "").startsWith("xl");
+      return `
+        <div class="pet-card" data-rarity="${pet.rarity}">
+          ${isXl ? `<div class="badge-xl">XL</div>` : ""}
+          <div class="badge-count">x${count}</div>
+          <div class="pet-art"><img src="${getPetImage(pet, variant)}" alt="${pet.name}" /></div>
+          <div class="pet-name">${formatVariant(variant) === "Normal" ? pet.name : formatVariant(variant) + " " + pet.name}</div>
+          <div class="pet-meta">${pet.rarity} · ${pet.chance}%</div>
+        </div>
+      `;
+    }
+
+    function renderAll() {
+      document.getElementById("statsBar").innerHTML = `
+        <div class="stat"><span>Luck:</span> <strong>${getEffectiveLuck()}x</strong></div>
+        <div class="stat"><span>Multi-Hatch:</span> <strong>${getHatchCount()}x</strong></div>
+        <div class="stat"><span>Hatches:</span> <strong>${save.eggs_hatched.toLocaleString()}</strong></div>
+        <div class="stat"><span>Season SP:</span> <strong>${save.season_points.toLocaleString()}</strong></div>
+      `;
+
+      document.getElementById("eggList").innerHTML = Object.values(EGGS).map(e => `
+        <button class="egg-btn ${e.id === selectedEggId ? "selected" : ""}" data-egg="${e.id}">
+          <img src="${e.image}" alt="${e.name}" />
+          <div><div style="font-weight:700;">${e.name}</div><div class="note">Hatched: ${(save.egg_hatches[e.id] || 0).toLocaleString()}</div></div>
+        </button>
+      `).join("");
+      document.querySelectorAll("[data-egg]").forEach(b => b.onclick = () => { selectedEggId = b.dataset.egg; renderAll(); });
+      const egg = EGGS[selectedEggId] || EGGS.common_egg;
+      document.getElementById("eggTitle").textContent = egg.name;
+      document.getElementById("eggImg").src = egg.image;
+      document.getElementById("btnHatch").textContent = `Hatch (${getHatchCount()}x)`;
+      document.getElementById("hatchMeta").textContent = egg.pets.map(p => `${p.name} (${p.rarity} ${p.chance}%)`).join(" • ");
+      document.getElementById("sessionGrid").innerHTML = sessionEntries.slice(0, 12).map(e => cardHtml(e.pet, e.variant, e.count)).join("") || `<p class="note">No pulls yet.</p>`;
+
+      document.getElementById("invOwnerLabel").textContent = `Viewing: ${save.playerName}`;
+      const s1Count = save.eggs?.[SEASON_1_EGG_ID] || 0;
+      document.getElementById("invEggsBox").innerHTML = s1Count > 0
+        ? `<button class="good" id="btnOpenS1">Open All Season 1 Eggs (${s1Count})</button>`
+        : `<span class="note">Season 1 Eggs: ${s1Count}</span>`;
+      const openBtn = document.getElementById("btnOpenS1");
+      if (openBtn) openBtn.onclick = () => {
+        const s1Egg = INVENTORY_EGGS[SEASON_1_EGG_ID];
+        const pulls = rollFromEgg(s1Egg, s1Count);
+        save.eggs[SEASON_1_EGG_ID] = 0;
+        persistSave();
+        toast(`Opened ${s1Count} Season 1 Eggs (${pulls.length} pets)!`);
+        renderAll();
+      };
+
+      const rarityFilter = document.getElementById("invRarity").value;
+      const variantFilter = document.getElementById("invVariant").value;
+      const invEntries = Object.entries(save.inventory || {})
+        .filter(([, c]) => c > 0)
+        .map(([k, count]) => {
+          const [petId, variant] = k.split("::");
+          return { pet: PET_BY_ID[petId], variant, count };
+        })
+        .filter(x => x.pet)
+        .filter(x => rarityFilter === "ALL" || x.pet.rarity === rarityFilter)
+        .filter(x => variantFilter === "ALL" || x.variant === variantFilter)
+        .sort((a, b) => (RARITY_RANK[b.pet.rarity] || 0) - (RARITY_RANK[a.pet.rarity] || 0) || (VARIANT_RANK[b.variant] || 0) - (VARIANT_RANK[a.variant] || 0));
+      document.getElementById("inventoryGrid").innerHTML = invEntries.map(x => cardHtml(x.pet, x.variant, x.count)).join("") || `<p class="note">No pets matching filter.</p>`;
+
+      const craftRows = Object.entries(save.inventory || {})
+        .filter(([k, c]) => c >= CRAFT_COST && !k.includes("shiny"))
+        .map(([k, c]) => {
+          const [petId, variant] = k.split("::");
+          const pet = PET_BY_ID[petId];
+          if (!pet) return "";
+          const target = variant === "mythic" ? "shiny_mythic" : "shiny";
+          const maxCrafts = Math.floor(c / CRAFT_COST);
+          return `<div class="row"><div><strong>${formatVariant(variant)} ${pet.name}</strong> (x${c}) → <strong>${formatVariant(target)}</strong></div><button class="primary" data-craft="${k}|${target}">Craft ${maxCrafts}x</button></div>`;
+        }).join("");
+      document.getElementById("craftList").innerHTML = craftRows || `<p class="note">Need 10 of a non-shiny pet variant to craft.</p>`;
+      document.querySelectorAll("[data-craft]").forEach(btn => btn.onclick = () => {
+        const [k, target] = btn.dataset.craft.split("|");
+        const [petId] = k.split("::");
+        const maxCrafts = Math.floor((save.inventory[k] || 0) / CRAFT_COST);
+        if (maxCrafts < 1) return;
+        save.inventory[k] -= maxCrafts * CRAFT_COST;
+        addInventory(petId, target, maxCrafts);
+        persistSave();
+        toast(`Crafted ${maxCrafts}x ${formatVariant(target)}!`);
+        renderAll();
+      });
+
+      const now = Date.now();
+      document.getElementById("activeBuffsBox").innerHTML =
+        `Daily Boost: <strong>${(save.boost_expires_at || 0) > now ? Math.ceil((save.boost_expires_at - now)/1000) + "s" : "Inactive"}</strong> • ` +
+        `Egg Elixir: <strong>${(save.egg_elixir_expires || 0) > now ? Math.ceil((save.egg_elixir_expires - now)/1000) + "s" : "Inactive"}</strong> • ` +
+        `Infinity Elixir: <strong>${(save.infinity_elixir_expires || 0) > now ? Math.ceil((save.infinity_elixir_expires - now)/1000) + "s" : "Inactive"}</strong> • ` +
+        `Luck Potion: <strong>${save.luck_potion_tier > 0 ? "T" + save.luck_potion_tier + " (" + Math.ceil((save.luck_potion_expires - now)/1000) + "s)" : "None"}</strong>`;
+      const potHtml = [
+        ...Object.entries(save.elixirs || {}).filter(([,v]) => v > 0).map(([id, v]) => `<div class="row"><strong>${id} (x${v})</strong><button class="secondary" data-use-el="${id}">Use 1</button></div>`),
+        ...Object.entries(save.potions || {}).filter(([,v]) => v > 0).map(([t, v]) => `<div class="row"><strong>Luck Potion T${t} (x${v})</strong><button class="secondary" data-use-pot="${t}">Use 1</button></div>`)
+      ].join("");
+      document.getElementById("potionList").innerHTML = potHtml || `<p class="note">Bag empty. Claim Daily Boost or redeem ELIXIRS / TESTINGPOTIONS.</p>`;
+      document.querySelectorAll("[data-use-el]").forEach(b => b.onclick = () => {
+        const id = b.dataset.useEl;
+        save.elixirs[id] -= 1;
+        const dur = id === "egg_elixir" ? 600000 : 300000;
+        if (id === "egg_elixir") save.egg_elixir_expires = Math.max(Date.now(), save.egg_elixir_expires || 0) + dur;
+        else save.infinity_elixir_expires = Math.max(Date.now(), save.infinity_elixir_expires || 0) + dur;
+        persistSave(); renderAll();
+      });
+      document.querySelectorAll("[data-use-pot]").forEach(b => b.onclick = () => {
+        const t = Number(b.dataset.usePot);
+        save.potions[t] -= 1;
+        save.luck_potion_tier = Math.max(save.luck_potion_tier || 0, t);
+        save.luck_potion_expires = Math.max(Date.now(), save.luck_potion_expires || 0) + 900000;
+        persistSave(); renderAll();
+      });
+
+      document.getElementById("fragmentList").innerHTML = Object.values(FRAGMENTS).map(f => {
+        const entry = save.fragments[f.id] || { amount: 0, used: 0 };
+        return `<div class="row"><div><strong>${f.name}</strong> (${f.stat}) — Used: ${entry.used}/${FRAGMENT_MAX} (${fragMult(f.id).toFixed(2)}x)</div><div>Bag: x${entry.amount}</div></div>`;
+      }).join("");
+
+      let tier = 0;
+      for (let i = 1; i <= SEASON_MAX_TIER; i++) if (save.season_points >= SEASON_TIER_REQUIREMENTS[i]) tier = i;
+      const unclaimed = Math.max(0, tier - (save.season_claimed_tier || 0));
+      const infAvail = save.season_points >= SEASON_TIER_REQUIREMENTS[SEASON_MAX_TIER]
+        ? Math.max(0, Math.floor((save.season_points - SEASON_TIER_REQUIREMENTS[SEASON_MAX_TIER]) / INFINITE_STEP) - (save.infinite_claims_used || 0))
+        : 0;
+      document.getElementById("seasonText").textContent = `Tier ${tier}/${SEASON_MAX_TIER} • ${save.season_points.toLocaleString()} SP • Unclaimed Tiers: ${unclaimed} • Infinite Claims: ${infAvail}`;
+      document.getElementById("seasonBar").style.width = `${Math.min(100, (save.season_points / SEASON_TIER_REQUIREMENTS[SEASON_MAX_TIER]) * 100)}%`;
+      document.getElementById("btnClaimSeason").disabled = unclaimed === 0;
+      document.getElementById("btnClaimInfinite").disabled = infAvail === 0;
+
+      document.getElementById("questList").innerHTML = ["hourly", "daily"].map(g =>
+        `<h4>${g.toUpperCase()}</h4>` + (save.quests[g] || []).map(q => `<div class="row"><div><strong>${q.label}</strong> (+${q.reward} SP)</div><div>${q.done ? "✅ DONE" : `${q.progress}/${q.target}`}</div></div>`).join("")
+      ).join("");
+
+      const existRows = Object.entries(save.inventory || {})
+        .filter(([, c]) => c > 0)
+        .map(([k, c]) => {
+          const [petId, variant] = k.split("::");
+          return { pet: PET_BY_ID[petId], variant, count: c };
+        })
+        .filter(x => x.pet && HIGH_TIER_RARITIES.has(x.pet.rarity))
+        .sort((a, b) => (RARITY_RANK[b.pet.rarity] || 0) - (RARITY_RANK[a.pet.rarity] || 0));
+      document.getElementById("existsList").innerHTML = existRows.map(x => `<div class="row"><strong>${formatVariant(x.variant)} ${x.pet.name}</strong> (${x.pet.rarity}) — <strong>${x.count} exist</strong></div>`).join("") || `<p class="note">No Legendary+ pets yet.</p>`;
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(btn => btn.onclick = () => {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+    });
+
+    document.getElementById("btnHatch").onclick = () => doHatch(true);
+    document.getElementById("btnClearSession").onclick = () => { sessionEntries = []; renderAll(); };
+    document.getElementById("btnAuto").onclick = () => {
+      const btn = document.getElementById("btnAuto");
+      if (autoTimer) { clearInterval(autoTimer); autoTimer = null; btn.textContent = "Start Auto-Hatch"; }
+      else { doHatch(true); autoTimer = setInterval(() => doHatch(false), 1500); btn.textContent = "Stop Auto-Hatch"; }
+    };
+
+    document.getElementById("btnDailyBoost").onclick = () => {
+      const now = Date.now();
+      if (now < (save.last_daily_boost || 0) + 86400000) return toast("Daily boost on cooldown!");
+      save.last_daily_boost = now;
+      save.boost_expires_at = now + 900000;
+      save.potions[1] = (save.potions[1] || 0) + 1;
+      persistSave(); toast("Daily Boost claimed!"); renderAll();
+    };
+
+    document.getElementById("btnUseAllPotions").onclick = () => {
+      const now = Date.now();
+      for (const [id, c] of Object.entries(save.elixirs || {})) {
+        if (c > 0) {
+          const dur = id === "egg_elixir" ? 600000 : 300000;
+          if (id === "egg_elixir") save.egg_elixir_expires = Math.max(now, save.egg_elixir_expires || 0) + dur * c;
+          else save.infinity_elixir_expires = Math.max(now, save.infinity_elixir_expires || 0) + dur * c;
+          save.elixirs[id] = 0;
+        }
+      }
+      for (const [t, c] of Object.entries(save.potions || {})) {
+        if (c > 0) {
+          save.luck_potion_tier = Math.max(save.luck_potion_tier || 0, Number(t));
+          save.luck_potion_expires = Math.max(now, save.luck_potion_expires || 0) + 900000 * c;
+          save.potions[t] = 0;
+        }
+      }
+      persistSave(); toast("Used all potions & elixirs!"); renderAll();
+    };
+
+    document.getElementById("btnUseAllFragments").onclick = () => {
+      for (const id of Object.keys(FRAGMENTS)) {
+        const entry = save.fragments[id];
+        if (!entry || entry.amount <= 0) continue;
+        const room = Math.max(0, FRAGMENT_MAX - (entry.used || 0));
+        const use = Math.min(entry.amount, room);
+        entry.amount -= use;
+        entry.used = (entry.used || 0) + use;
+      }
+      persistSave(); toast("Fragments applied!"); renderAll();
+    };
+
+    document.getElementById("btnClaimSeason").onclick = () => {
+      let tier = 0;
+      for (let i = 1; i <= SEASON_MAX_TIER; i++) if (save.season_points >= SEASON_TIER_REQUIREMENTS[i]) tier = i;
+      const start = (save.season_claimed_tier || 0) + 1;
+      for (let t = start; t <= tier; t++) {
+        save.eggs[SEASON_1_EGG_ID] = (save.eggs[SEASON_1_EGG_ID] || 0) + 1;
+        if (t === SEASON_MAX_TIER) { addInventory("lunar_deity", "none", 1); addInventory("solar_deity", "none", 1); }
+      }
+      save.season_claimed_tier = tier;
+      persistSave(); toast(`Claimed tiers ${start}–${tier}!`); renderAll();
+    };
+
+    document.getElementById("btnClaimInfinite").onclick = () => {
+      const maxReq = SEASON_TIER_REQUIREMENTS[SEASON_MAX_TIER];
+      const avail = Math.max(0, Math.floor((save.season_points - maxReq) / INFINITE_STEP) - (save.infinite_claims_used || 0));
+      if (!avail) return;
+      save.eggs[SEASON_1_EGG_ID] = (save.eggs[SEASON_1_EGG_ID] || 0) + avail;
+      save.infinite_claims_used += avail;
+      persistSave(); toast(`Claimed ${avail} Infinite rewards!`); renderAll();
+    };
+
+    document.getElementById("btnRedeem").onclick = () => {
+      const code = document.getElementById("codeInput").value.trim().toUpperCase();
+      const rew = REDEEM_CODES[code];
+      if (!rew) return toast("Invalid code.");
+      if (save.redeemed.includes(code)) return toast("Already redeemed!");
+      save.redeemed.push(code);
+      for (const [id, c] of Object.entries(rew.elixirs || {})) save.elixirs[id] = (save.elixirs[id] || 0) + c;
+      for (const [t, c] of Object.entries(rew.potions || {})) save.potions[t] = (save.potions[t] || 0) + c;
+      for (const [id, c] of Object.entries(rew.fragments || {})) {
+        save.fragments[id] = save.fragments[id] || { amount: 0, used: 0 };
+        save.fragments[id].amount += c;
+      }
+      save.season_points += rew.seasonPoints || 0;
+      persistSave(); toast(`Redeemed ${code}!`); renderAll();
+    };
+
+    document.getElementById("invRarity").onchange = renderAll;
+    document.getElementById("invVariant").onchange = renderAll;
+
+    document.getElementById("btnExportSave").onclick = () => {
+      const bundle = { version: 1, exportedAt: new Date().toISOString(), save };
+      const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${save.playerName || "bgsi_save"}_save.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast("Save exported!");
+    };
+
+    const fileInput = document.getElementById("importFileInput");
+    document.getElementById("btnImportSave").onclick = () => fileInput.click();
+    fileInput.onchange = async () => {
+      const file = fileInput.files?.[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        const incoming = parsed?.save && typeof parsed.save === "object" ? parsed.save : parsed;
+        if (!incoming || typeof incoming.inventory !== "object") return toast("Invalid save file.");
+        save = { ...defaultSave(), ...incoming };
+        sessionEntries = [];
+        persistSave();
+        renderAll();
+        toast("Save imported!");
+      } catch {
+        toast("Could not read JSON file.");
+      } finally {
+        fileInput.value = "";
+      }
+    };
+
+    document.getElementById("btnResetAll").onclick = () => {
+      if (!confirm("Reset local save?")) return;
+      save = defaultSave(); sessionEntries = []; persistSave(); renderAll();
+    };
+
+    setInterval(renderAll, 1000);
+    renderAll();
+  </script>
+</body>
+</html>
