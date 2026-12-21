@@ -111,8 +111,12 @@
     .egg-btn img { width: 38px; height: 38px; object-fit: contain; border-radius: 8px; background: rgba(0,0,0,0.25); }
 
     .stage { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 6px 0 14px; }
+    .egg-stage-multi {
+      display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px;
+      margin: 10px 0 14px; min-height: 116px;
+    }
     .egg-img {
-      width: 108px; height: 108px; object-fit: contain; margin: 10px 0 14px;
+      width: 100px; height: 100px; object-fit: contain;
       filter: drop-shadow(0 12px 24px rgba(88, 101, 242, 0.35));
     }
     .egg-img.shake { animation: shake 0.45s ease-in-out; }
@@ -132,6 +136,20 @@
     button:disabled { opacity: 0.45; cursor: not-allowed; }
 
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 12px; margin-top: 12px; }
+    .odds-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(126px, 1fr)); gap: 10px; width: 100%; margin-top: 10px; }
+    .odds-card {
+      position: relative; background: var(--panel-2); border: 2px solid var(--border);
+      border-radius: 12px; padding: 8px; text-align: center;
+    }
+    .odds-card[data-rarity="Legendary"] { border-color: var(--legendary); }
+    .odds-card[data-rarity="Secret"] { border-color: var(--secret); box-shadow: 0 0 12px rgba(241, 196, 15, 0.15); }
+    .odds-card[data-rarity="Celestial"] { border-color: var(--celestial); }
+    .odds-card[data-rarity="Infinity"] { border-color: var(--infinity); box-shadow: 0 0 14px rgba(255, 0, 255, 0.18); }
+    .odds-card[data-rarity="Void"], .odds-card[data-rarity="VOID"] { border-color: var(--void); }
+    .odds-art { width: 64px; height: 64px; margin: 0 auto 6px; border-radius: 10px; background: rgba(12, 15, 26, 0.55); display: grid; place-items: center; overflow: hidden; }
+    .odds-art img { width: 100%; height: 100%; object-fit: contain; }
+    .odds-chance { font-weight: 800; font-size: 12px; color: #dbe2ff; }
+
     .pet-card { position: relative; background: var(--panel-2); border: 2px solid var(--border); border-radius: 14px; padding: 10px; text-align: center; }
     .pet-card[data-rarity="Legendary"] { border-color: var(--legendary); }
     .pet-card[data-rarity="Secret"] { border-color: var(--secret); box-shadow: 0 0 16px rgba(241, 196, 15, 0.18); }
@@ -145,6 +163,15 @@
     .pet-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
     .badge-count { position: absolute; top: 7px; right: 7px; background: rgba(0,0,0,0.82); border: 1px solid rgba(255,255,255,0.2); border-radius: 999px; padding: 2px 7px; font-size: 11px; font-weight: 700; }
     .badge-xl { position: absolute; top: 7px; left: 7px; background: linear-gradient(135deg, #f59e0b, #ef4444); color: #fff; border-radius: 6px; padding: 2px 5px; font-size: 10px; font-weight: 900; }
+
+    .track-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; }
+    .tier-card {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px;
+      font-size: 12px; display: flex; flex-direction: column; gap: 4px;
+    }
+    .tier-card.claimed { opacity: 0.5; border-color: var(--good); }
+    .tier-card.ready { border-color: var(--secret); box-shadow: 0 0 12px rgba(241, 196, 15, 0.18); }
+    .tier-card .tier-head { display: flex; justify-content: space-between; font-weight: 800; }
 
     .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
     input, select { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 8px 11px; font-size: 13px; }
@@ -206,16 +233,25 @@
         <div class="card">
           <div class="stage">
             <div id="eggTitle" style="font-size:20px;font-weight:800;"></div>
-            <img id="eggImg" class="egg-img" src="" alt="Egg" />
+            <div class="egg-stage-multi" id="eggStageMulti"></div>
             <div class="controls">
               <button class="primary" id="btnHatch">Hatch</button>
               <button class="good" id="btnAuto">Start Auto-Hatch</button>
               <button class="secondary" id="btnClearSession">Clear Session</button>
             </div>
             <div class="note" id="cooldownLabel"></div>
-            <div class="note" id="hatchMeta"></div>
           </div>
-          <h4 style="margin:8px 0 0;">Session Grid</h4>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px;">
+            <h4 style="margin:0;">Egg Contents &amp; Chances (All Variants)</h4>
+            <select id="eggOddsSort">
+              <option value="rarest">Sort: Rarest → Easiest</option>
+              <option value="easiest">Sort: Easiest → Rarest</option>
+            </select>
+          </div>
+          <div class="odds-grid" id="eggOddsGrid"></div>
+
+          <h4 style="margin:16px 0 0;">Session Grid</h4>
           <div class="grid" id="sessionGrid"></div>
         </div>
       </div>
@@ -290,12 +326,21 @@
           <button class="good" id="btnClaimSeason">Claim Tier Rewards</button>
           <button class="danger" id="btnClaimInfinite">Claim ALL Infinite</button>
         </div>
-        <div id="seasonLog" class="note" style="white-space:pre-line;margin-top:10px;"></div>
+        <div id="seasonLog" class="note" style="white-space:pre-line;margin-top:6px;"></div>
+
+        <h4 style="margin:16px 0 4px;">Infinite Track (Next 10 Rewards)</h4>
+        <div class="track-grid" id="infiniteTrackGrid"></div>
+
+        <h4 style="margin:18px 0 4px;">Regular Track (Tiers 1–50)</h4>
+        <div class="track-grid" id="regularTrackGrid"></div>
       </div>
     </section>
 
     <section id="tab-quests" class="tab-panel">
-      <div class="card"><h3 style="margin:0 0 8px;">Hourly &amp; Daily Quests</h3><div id="questList"></div></div>
+      <div class="card">
+        <h3 style="margin:0 0 8px;">Hourly &amp; Daily Quests</h3>
+        <div id="questList"></div>
+      </div>
     </section>
 
     <section id="tab-redeem" class="tab-panel">
@@ -332,8 +377,6 @@
     };
 
     const FORCED_WIPE_EPOCH = 2;
-
-    // Empty active codes map
     const REDEEM_CODES = {};
 
     const EGGS = {
@@ -436,12 +479,114 @@
       rainbow_fragment: { id: "rainbow_fragment", name: "Rainbow Fragment", stat: "XL Chance" }
     };
 
-    // Season Pass: T1-T50, 1k per tier (1k to 50k), Infinite step 1k
     const SEASON_MAX_TIER = 50;
     const SEASON_TIER_REQUIREMENTS = [0, ...Array.from({ length: SEASON_MAX_TIER }, (_, i) => (i + 1) * 1000)];
     const INFINITE_STEP = 1000;
+    const INFINITE_QUEUE_SIZE = 10;
     const CRAFT_COST = 10;
     const BASE_HATCH_COOLDOWN_MS = 2500;
+
+    // Manually set Regular Track rewards (T1-T50) — conservative on high-tier potions, elixirs, and Season 1 Eggs
+    const REGULAR_TRACK_REWARDS = {
+      1: { label: "Luck Potion T1 x1", potion: { tier: 1, qty: 1 } },
+      2: { label: "Green Fragment x5", fragment: { id: "green_fragment", qty: 5 } },
+      3: { label: "Luck Potion T1 x1", potion: { tier: 1, qty: 1 } },
+      4: { label: "Blue Fragment x5", fragment: { id: "blue_fragment", qty: 5 } },
+      5: { label: "Luck Potion T2 x1", potion: { tier: 2, qty: 1 } },
+      6: { label: "Purple Fragment x4", fragment: { id: "purple_fragment", qty: 4 } },
+      7: { label: "Luck Potion T1 x2", potion: { tier: 1, qty: 2 } },
+      8: { label: "Green Fragment x6", fragment: { id: "green_fragment", qty: 6 } },
+      9: { label: "Luck Potion T2 x1", potion: { tier: 2, qty: 1 } },
+      10: { label: "Season 1 Egg x1", egg: { id: SEASON_1_EGG_ID, qty: 1 } },
+      11: { label: "Blue Fragment x6", fragment: { id: "blue_fragment", qty: 6 } },
+      12: { label: "Luck Potion T2 x1", potion: { tier: 2, qty: 1 } },
+      13: { label: "Rainbow Fragment x3", fragment: { id: "rainbow_fragment", qty: 3 } },
+      14: { label: "Luck Potion T1 x2", potion: { tier: 1, qty: 2 } },
+      15: { label: "Luck Potion T3 x1", potion: { tier: 3, qty: 1 } },
+      16: { label: "Green Fragment x8", fragment: { id: "green_fragment", qty: 8 } },
+      17: { label: "Luck Potion T2 x1", potion: { tier: 2, qty: 1 } },
+      18: { label: "Purple Fragment x6", fragment: { id: "purple_fragment", qty: 6 } },
+      19: { label: "Luck Potion T3 x1", potion: { tier: 3, qty: 1 } },
+      20: { label: "Egg Elixir x1", elixir: { id: "egg_elixir", qty: 1 } },
+      21: { label: "Blue Fragment x8", fragment: { id: "blue_fragment", qty: 8 } },
+      22: { label: "Luck Potion T2 x2", potion: { tier: 2, qty: 2 } },
+      23: { label: "Rainbow Fragment x5", fragment: { id: "rainbow_fragment", qty: 5 } },
+      24: { label: "Luck Potion T3 x1", potion: { tier: 3, qty: 1 } },
+      25: { label: "Lunar Deity + Shiny Lunar Deity", pets: [{ id: "lunar_deity", variant: "none" }, { id: "lunar_deity", variant: "shiny" }] },
+      26: { label: "Green Fragment x10", fragment: { id: "green_fragment", qty: 10 } },
+      27: { label: "Luck Potion T3 x1", potion: { tier: 3, qty: 1 } },
+      28: { label: "Purple Fragment x8", fragment: { id: "purple_fragment", qty: 8 } },
+      29: { label: "Luck Potion T4 x1", potion: { tier: 4, qty: 1 } },
+      30: { label: "Season 1 Egg x1", egg: { id: SEASON_1_EGG_ID, qty: 1 } },
+      31: { label: "Blue Fragment x10", fragment: { id: "blue_fragment", qty: 10 } },
+      32: { label: "Luck Potion T3 x1", potion: { tier: 3, qty: 1 } },
+      33: { label: "Rainbow Fragment x6", fragment: { id: "rainbow_fragment", qty: 6 } },
+      34: { label: "Luck Potion T4 x1", potion: { tier: 4, qty: 1 } },
+      35: { label: "Egg Elixir x1", elixir: { id: "egg_elixir", qty: 1 } },
+      36: { label: "Green Fragment x12", fragment: { id: "green_fragment", qty: 12 } },
+      37: { label: "Luck Potion T4 x1", potion: { tier: 4, qty: 1 } },
+      38: { label: "Purple Fragment x10", fragment: { id: "purple_fragment", qty: 10 } },
+      39: { label: "Luck Potion T5 x1", potion: { tier: 5, qty: 1 } },
+      40: { label: "Season 1 Egg x1", egg: { id: SEASON_1_EGG_ID, qty: 1 } },
+      41: { label: "Blue Fragment x12", fragment: { id: "blue_fragment", qty: 12 } },
+      42: { label: "Luck Potion T4 x1", potion: { tier: 4, qty: 1 } },
+      43: { label: "Rainbow Fragment x8", fragment: { id: "rainbow_fragment", qty: 8 } },
+      44: { label: "Luck Potion T5 x1", potion: { tier: 5, qty: 1 } },
+      45: { label: "Infinity Elixir x1", elixir: { id: "infinity_elixir", qty: 1 } },
+      46: { label: "Green Fragment x15", fragment: { id: "green_fragment", qty: 15 } },
+      47: { label: "Luck Potion T6 x1", potion: { tier: 6, qty: 1 } },
+      48: { label: "Season 1 Egg x1", egg: { id: SEASON_1_EGG_ID, qty: 1 } },
+      49: { label: "Luck Potion T7 x1", potion: { tier: 7, qty: 1 } },
+      50: { label: "Solar Deity + Shiny Solar Deity", pets: [{ id: "solar_deity", variant: "none" }, { id: "solar_deity", variant: "shiny" }] }
+    };
+
+    // Weighted pool for Infinite Track — low odds for high-tier potions, elixirs, and Season 1 Eggs
+    const INFINITE_REWARD_POOL = [
+      { weight: 22, label: "Green Fragment x4", fragment: { id: "green_fragment", qty: 4 } },
+      { weight: 18, label: "Blue Fragment x4", fragment: { id: "blue_fragment", qty: 4 } },
+      { weight: 14, label: "Purple Fragment x3", fragment: { id: "purple_fragment", qty: 3 } },
+      { weight: 10, label: "Rainbow Fragment x2", fragment: { id: "rainbow_fragment", qty: 2 } },
+      { weight: 12, label: "Luck Potion T1 x1", potion: { tier: 1, qty: 1 } },
+      { weight: 8,  label: "Luck Potion T2 x1", potion: { tier: 2, qty: 1 } },
+      { weight: 5,  label: "Luck Potion T3 x1", potion: { tier: 3, qty: 1 } },
+      { weight: 3,  label: "Luck Potion T4 x1", potion: { tier: 4, qty: 1 } },
+      { weight: 2,  label: "Luck Potion T5 x1", potion: { tier: 5, qty: 1 } },
+      { weight: 1,  label: "Luck Potion T6 x1", potion: { tier: 6, qty: 1 } },
+      { weight: 0.4, label: "Luck Potion T7 x1", potion: { tier: 7, qty: 1 } },
+      { weight: 2.0, label: "Egg Elixir x1", elixir: { id: "egg_elixir", qty: 1 } },
+      { weight: 0.6, label: "Infinity Elixir x1", elixir: { id: "infinity_elixir", qty: 1 } },
+      { weight: 2.0, label: "Season 1 Egg x1", egg: { id: SEASON_1_EGG_ID, qty: 1 } }
+    ];
+
+    function rollInfiniteReward() {
+      const total = INFINITE_REWARD_POOL.reduce((s, r) => s + r.weight, 0);
+      let roll = Math.random() * total;
+      for (const r of INFINITE_REWARD_POOL) {
+        if (roll < r.weight) return { ...r };
+        roll -= r.weight;
+      }
+      return { ...INFINITE_REWARD_POOL[0] };
+    }
+
+    function applyRewardObj(rew) {
+      if (!rew) return;
+      if (rew.potion) {
+        save.potions[rew.potion.tier] = (save.potions[rew.potion.tier] || 0) + rew.potion.qty;
+      }
+      if (rew.elixir) {
+        save.elixirs[rew.elixir.id] = (save.elixirs[rew.elixir.id] || 0) + rew.elixir.qty;
+      }
+      if (rew.egg) {
+        save.eggs[rew.egg.id] = (save.eggs[rew.egg.id] || 0) + rew.egg.qty;
+      }
+      if (rew.fragment) {
+        if (!save.fragments[rew.fragment.id]) save.fragments[rew.fragment.id] = { amount: 0, used: 0 };
+        save.fragments[rew.fragment.id].amount += rew.fragment.qty;
+      }
+      if (rew.pets) {
+        for (const p of rew.pets) addInventory(p.id, p.variant || "none", 1);
+      }
+    }
 
     function getAllPets() {
       const map = new Map();
@@ -452,11 +597,98 @@
     }
     const PET_BY_ID = Object.fromEntries(getAllPets().map(p => [p.id, p]));
 
+    const HOURLY_TARGETS = [250, 500, 750, 1000];
+    const DAILY_TARGETS = [2500, 5000, 7500, 10000];
+
+    function pickRandom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function getSlovakiaParts(date = new Date()) {
+      const fmt = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Europe/Bratislava",
+        year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", second: "2-digit",
+        hour12: false
+      });
+      const parts = Object.fromEntries(fmt.formatToParts(date).map(p => [p.type, p.value]));
+      return {
+        year: Number(parts.year),
+        month: Number(parts.month),
+        day: Number(parts.day),
+        hour: Number(parts.hour) % 24,
+        minute: Number(parts.minute),
+        second: Number(parts.second),
+        dayKey: `${parts.year}-${parts.month}-${parts.day}`,
+        hourKey: `${parts.year}-${parts.month}-${parts.day}-${parts.hour}`
+      };
+    }
+
+    function getMsUntilHourlyReset() {
+      const now = new Date();
+      return (59 - now.getMinutes()) * 60000 + (59 - now.getSeconds()) * 1000 + (1000 - now.getMilliseconds());
+    }
+
+    function getMsUntilSlovakiaMidnight() {
+      const p = getSlovakiaParts(new Date());
+      const elapsedSec = p.hour * 3600 + p.minute * 60 + p.second;
+      return Math.max(1000, (86400 - elapsedSec) * 1000);
+    }
+
+    function formatDuration(ms) {
+      const totalSec = Math.max(0, Math.floor(ms / 1000));
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      const pad = n => String(n).padStart(2, "0");
+      return h > 0 ? `${h}h ${pad(m)}m ${pad(s)}s` : `${pad(m)}m ${pad(s)}s`;
+    }
+
+    function generateHourlyQuest() {
+      const target = pickRandom(HOURLY_TARGETS);
+      return { label: `Hatch ${target.toLocaleString()} Eggs`, target, progress: 0, reward: 500, done: false };
+    }
+
+    function generateDailyQuest() {
+      const target = pickRandom(DAILY_TARGETS);
+      return { label: `Hatch ${target.toLocaleString()} Eggs`, target, progress: 0, reward: 5000, done: false };
+    }
+
+    function ensureQuestResets() {
+      if (!save) return;
+      const sp = getSlovakiaParts(new Date());
+      if (!save.quests) save.quests = {};
+      if (save.quests.hourlyKey !== sp.hourKey || !Array.isArray(save.quests.hourly) || save.quests.hourly.length === 0) {
+        save.quests.hourlyKey = sp.hourKey;
+        save.quests.hourly = [generateHourlyQuest(), generateHourlyQuest()];
+      }
+      if (save.quests.dailyKey !== sp.dayKey || !Array.isArray(save.quests.daily) || save.quests.daily.length === 0) {
+        save.quests.dailyKey = sp.dayKey;
+        save.quests.daily = [generateDailyQuest(), generateDailyQuest()];
+      }
+    }
+
+    function ensureInfiniteQueue() {
+      if (!save) return;
+      if (!Array.isArray(save.infinite_queue)) save.infinite_queue = [];
+      while (save.infinite_queue.length < INFINITE_QUEUE_SIZE) {
+        save.infinite_queue.push(rollInfiniteReward());
+      }
+    }
+
     const ACCOUNTS_KEY = "bgsi_accounts_v1";
     const SESSION_KEY = "bgsi_session_user_v1";
     const GLOBAL_EPOCH_KEY = "bgsi_global_reset_epoch_v1";
 
     function defaultSave(username, epoch = FORCED_WIPE_EPOCH) {
+      const sp = getSlovakiaParts(new Date());
+      const q = {
+        hourlyKey: sp.hourKey,
+        dailyKey: sp.dayKey,
+        hourly: [generateHourlyQuest(), generateHourlyQuest()],
+        daily: [generateDailyQuest(), generateDailyQuest()]
+      };
+      const queue = Array.from({ length: INFINITE_QUEUE_SIZE }, () => rollInfiniteReward());
       return {
         username,
         reset_epoch: epoch,
@@ -478,17 +710,9 @@
         season_points: 0,
         season_claimed_tier: 0,
         infinite_claims_used: 0,
+        infinite_queue: queue,
         inventory: {},
-        quests: {
-          hourly: [
-            { label: "Hatch 50 Eggs", target: 50, progress: 0, reward: 500, done: false },
-            { label: "Hatch 1 Legendary+ Pet", target: 1, progress: 0, reward: 500, done: false }
-          ],
-          daily: [
-            { label: "Hatch 500 Eggs", target: 500, progress: 0, reward: 5000, done: false },
-            { label: "Hatch 3 Legendary+ Pets", target: 3, progress: 0, reward: 5000, done: false }
-          ]
-        }
+        quests: q
       };
     }
 
@@ -530,6 +754,8 @@
     let nextHatchAt = 0;
     let autoEnabled = false;
     let seasonLogText = "";
+    let lastRenderedHatchCount = 0;
+    let lastRenderedEggId = "";
 
     function toast(msg) {
       const el = document.getElementById("toast");
@@ -586,6 +812,14 @@
       return Number(luck.toFixed(2));
     }
 
+    function getVariantOddsInfo() {
+      const infActive = (save?.infinity_elixir_expires || 0) > Date.now();
+      const shinyOneIn = Math.max(1, (infActive ? 20 : 40) / fragMult("blue_fragment"));
+      const mythicOneIn = Math.max(1, (infActive ? 50 : 100) / fragMult("purple_fragment"));
+      const xlOneIn = Math.max(1, (infActive ? 250 : 500) / fragMult("rainbow_fragment"));
+      return { shinyOneIn, mythicOneIn, xlOneIn, infActive };
+    }
+
     function formatVariant(v) {
       if (!v || v === "none") return "Normal";
       return v.split("_").map(x => x[0].toUpperCase() + x.slice(1)).join(" ");
@@ -593,11 +827,12 @@
 
     function formatOdds(chancePercent) {
       if (chancePercent <= 0) return "Guaranteed";
-      const oneIn = Math.round(100 / chancePercent);
-      if (oneIn >= 1e9) return `1/${(oneIn / 1e9).toFixed(oneIn % 1e9 === 0 ? 0 : 1)}B`;
-      if (oneIn >= 1e6) return `1/${(oneIn / 1e6).toFixed(oneIn % 1e6 === 0 ? 0 : 1)}M`;
-      if (oneIn >= 1e3) return `1/${(oneIn / 1e3).toFixed(oneIn % 1e3 === 0 ? 0 : 1)}K`;
-      return `1/${oneIn}`;
+      const oneIn = 100 / chancePercent;
+      if (oneIn >= 1e9) return `1/${(oneIn / 1e9).toFixed(oneIn % 1e9 < 0.05e9 ? 0 : 1)}B`;
+      if (oneIn >= 1e6) return `1/${(oneIn / 1e6).toFixed(oneIn % 1e6 < 0.05e6 ? 0 : 1)}M`;
+      if (oneIn >= 1e3) return `1/${(oneIn / 1e3).toFixed(oneIn % 1e3 < 0.05e3 ? 0 : 1)}K`;
+      if (oneIn < 10) return `${chancePercent.toFixed(chancePercent >= 10 ? 1 : 2)}%`;
+      return `1/${Math.round(oneIn)}`;
     }
 
     function getPetImage(pet, v) {
@@ -661,22 +896,20 @@
           const variant = rollVariant(chosen, infActive);
           pulls.push({ pet: chosen, variant });
           addInventory(chosen.id, variant, 1);
-          if (HIGH_TIER_RARITIES.has(chosen.rarity)) bumpQuest("hatch_legendary", 1);
         }
       }
       save.eggs_hatched += count;
       save.egg_hatches[egg.id] = (save.egg_hatches[egg.id] || 0) + count;
-      // 0 season points from hatching
       bumpQuest("hatch", count);
       return pulls;
     }
 
     function bumpQuest(kind, amt) {
+      ensureQuestResets();
       for (const group of ["hourly", "daily"]) {
         for (const q of save.quests[group] || []) {
           if (q.done) continue;
-          if (kind === "hatch" && q.label.includes("Hatch") && !q.label.includes("Legendary")) q.progress += amt;
-          if (kind === "hatch_legendary" && q.label.includes("Legendary")) q.progress += amt;
+          if (kind === "hatch") q.progress += amt;
           if (q.progress >= q.target) {
             q.progress = q.target;
             q.done = true;
@@ -750,6 +983,22 @@
       return `${formatVariant(variant)} ${chosen.name}`;
     }
 
+    function triggerEggShake() {
+      document.querySelectorAll("#eggStageMulti .egg-img").forEach(img => {
+        img.classList.remove("shake");
+        void img.offsetWidth;
+        img.classList.add("shake");
+      });
+    }
+
+    function renderEggStage(egg, count) {
+      if (lastRenderedHatchCount === count && lastRenderedEggId === egg.id) return;
+      lastRenderedHatchCount = count;
+      lastRenderedEggId = egg.id;
+      const stage = document.getElementById("eggStageMulti");
+      stage.innerHTML = Array.from({ length: count }, () => `<img class="egg-img" src="${egg.image}" alt="${egg.name}" />`).join("");
+    }
+
     function tryHatch(animate = true) {
       if (!save) return;
       const now = Date.now();
@@ -758,12 +1007,9 @@
 
       const egg = EGGS[selectedEggId] || EGGS.common_egg;
       const count = getHatchCount();
-      if (animate) {
-        const img = document.getElementById("eggImg");
-        img.classList.remove("shake");
-        void img.offsetWidth;
-        img.classList.add("shake");
-      }
+      renderEggStage(egg, count);
+      if (animate) triggerEggShake();
+
       const pulls = rollFromEgg(egg, count);
       for (const p of pulls) {
         const existing = sessionEntries.find(x => x.pet.id === p.pet.id && x.variant === p.variant);
@@ -774,6 +1020,50 @@
       persistSave();
       syncCloudMetaAndSave(true);
       renderAll();
+    }
+
+    function buildEggOddsEntries(egg) {
+      const affected = egg.affectedByLuck !== false;
+      const luckMult = affected ? getEffectiveLuck() : 1;
+      const { shinyOneIn, mythicOneIn, xlOneIn } = getVariantOddsInfo();
+      const pShiny = 1 / shinyOneIn;
+      const pNormalShiny = 1 - pShiny;
+      const pMythic = 1 / mythicOneIn;
+      const pNoMythic = 1 - pMythic;
+      const pXl = 1 / xlOneIn;
+      const pNoXl = 1 - pXl;
+
+      const entries = [];
+      for (const pet of egg.pets) {
+        const baseChance = affected && HIGH_TIER_RARITIES.has(pet.rarity) ? pet.chance * luckMult : pet.chance;
+        const canMythic = pet.rarity !== "Common" && pet.hasMythic !== false && pet.id !== "timberdoodle";
+        const canXl = HIGH_TIER_RARITIES.has(pet.rarity);
+
+        const variants = [
+          { v: "none", m: pNormalShiny * (canMythic ? pNoMythic : 1) * (canXl ? pNoXl : 1) },
+          { v: "shiny", m: pShiny * (canMythic ? pNoMythic : 1) * (canXl ? pNoXl : 1) }
+        ];
+        if (canMythic) {
+          variants.push({ v: "mythic", m: pNormalShiny * pMythic * (canXl ? pNoXl : 1) });
+          variants.push({ v: "shiny_mythic", m: pShiny * pMythic * (canXl ? pNoXl : 1) });
+        }
+        if (canXl) {
+          variants.push({ v: "xl", m: pNormalShiny * (canMythic ? pNoMythic : 1) * pXl });
+          variants.push({ v: "xl_shiny", m: pShiny * (canMythic ? pNoMythic : 1) * pXl });
+          if (canMythic) {
+            variants.push({ v: "xl_mythic", m: pNormalShiny * pMythic * pXl });
+            variants.push({ v: "xl_shiny_mythic", m: pShiny * pMythic * pXl });
+          }
+        }
+        for (const vr of variants) {
+          entries.push({
+            pet,
+            variant: vr.v,
+            chance: baseChance * vr.m
+          });
+        }
+      }
+      return entries;
     }
 
     function cardHtml(pet, variant, count) {
@@ -789,6 +1079,27 @@
       `;
     }
 
+    function updateFastTimers() {
+      if (!currentUser || !save) return;
+      const remMs = Math.max(0, nextHatchAt - Date.now());
+      const onCd = remMs > 0;
+      const btnHatch = document.getElementById("btnHatch");
+      if (btnHatch) {
+        btnHatch.disabled = onCd;
+        btnHatch.textContent = onCd ? `Cooldown (${(remMs / 1000).toFixed(1)}s)` : `Hatch (${getHatchCount()}x)`;
+      }
+      const cdLabel = document.getElementById("cooldownLabel");
+      if (cdLabel) {
+        cdLabel.textContent = onCd
+          ? `Hatching in: ${(remMs / 1000).toFixed(1)}s (Base: ${(getHatchCooldownMs() / 1000).toFixed(2)}s)`
+          : `Ready! (Cooldown: ${(getHatchCooldownMs() / 1000).toFixed(2)}s)`;
+      }
+      const ht = document.getElementById("hourlyResetTimer");
+      const dt = document.getElementById("dailyResetTimer");
+      if (ht) ht.textContent = `Resets in: ${formatDuration(getMsUntilHourlyReset())}`;
+      if (dt) dt.textContent = `Resets in: ${formatDuration(getMsUntilSlovakiaMidnight())} (12:00 AM Slovakia)`;
+    }
+
     function renderAll() {
       const overlay = document.getElementById("authOverlay");
       if (!currentUser || !save) {
@@ -796,6 +1107,8 @@
         return;
       }
       overlay.classList.add("hidden");
+      ensureQuestResets();
+      ensureInfiniteQueue();
 
       const pill = document.getElementById("accountPill");
       pill.textContent = isOwner() ? `${currentUser} (Owner)` : currentUser;
@@ -809,13 +1122,6 @@
         <div class="stat"><span>Season SP:</span> <strong>${save.season_points.toLocaleString()}</strong></div>
       `;
 
-      const remMs = Math.max(0, nextHatchAt - Date.now());
-      const onCd = remMs > 0;
-      const btnHatch = document.getElementById("btnHatch");
-      btnHatch.disabled = onCd;
-      btnHatch.textContent = onCd ? `Cooldown (${(remMs / 1000).toFixed(1)}s)` : `Hatch (${getHatchCount()}x)`;
-      document.getElementById("cooldownLabel").textContent = `Hatch cooldown: ${(getHatchCooldownMs() / 1000).toFixed(2)}s`;
-
       document.getElementById("eggList").innerHTML = Object.values(EGGS).map(e => `
         <button class="egg-btn ${e.id === selectedEggId ? "selected" : ""}" data-egg="${e.id}">
           <img src="${e.image}" alt="${e.name}" />
@@ -823,10 +1129,25 @@
         </button>
       `).join("");
       document.querySelectorAll("[data-egg]").forEach(b => b.onclick = () => { selectedEggId = b.dataset.egg; renderAll(); });
+
       const egg = EGGS[selectedEggId] || EGGS.common_egg;
       document.getElementById("eggTitle").textContent = egg.name;
-      document.getElementById("eggImg").src = egg.image;
-      document.getElementById("hatchMeta").textContent = egg.pets.map(p => `${p.name} (${p.rarity} ${formatOdds(p.chance)})`).join(" • ");
+      renderEggStage(egg, getHatchCount());
+
+      const sortMode = document.getElementById("eggOddsSort").value;
+      const oddsEntries = buildEggOddsEntries(egg);
+      oddsEntries.sort((a, b) => sortMode === "easiest" ? b.chance - a.chance : a.chance - b.chance);
+      document.getElementById("eggOddsGrid").innerHTML = oddsEntries.map(e => {
+        const isXl = e.variant.startsWith("xl");
+        return `
+          <div class="odds-card" data-rarity="${e.pet.rarity}" title="${formatVariant(e.variant)} ${e.pet.name}">
+            ${isXl ? `<div class="badge-xl">XL</div>` : ""}
+            <div class="odds-art"><img src="${getPetImage(e.pet, e.variant)}" alt="${e.pet.name}" /></div>
+            <div class="odds-chance">${formatOdds(e.chance)}</div>
+          </div>
+        `;
+      }).join("");
+
       document.getElementById("sessionGrid").innerHTML = sessionEntries.slice(0, 12).map(e => cardHtml(e.pet, e.variant, e.count)).join("") || `<p class="note">No pulls yet.</p>`;
 
       const s1Count = save.eggs?.[SEASON_1_EGG_ID] || 0;
@@ -919,15 +1240,43 @@
       const infAvail = save.season_points >= SEASON_TIER_REQUIREMENTS[SEASON_MAX_TIER]
         ? Math.max(0, Math.floor((save.season_points - SEASON_TIER_REQUIREMENTS[SEASON_MAX_TIER]) / INFINITE_STEP) - (save.infinite_claims_used || 0))
         : 0;
-      document.getElementById("seasonText").textContent = `Tier ${tier}/${SEASON_MAX_TIER} • ${save.season_points.toLocaleString()} SP • Unclaimed Tiers: ${unclaimed} • Infinite Claims: ${infAvail}`;
+      document.getElementById("seasonText").textContent = `Tier ${tier}/${SEASON_MAX_TIER} • ${save.season_points.toLocaleString()} SP • Unclaimed Tiers: ${unclaimed} • Infinite Claims Ready: ${infAvail}`;
       document.getElementById("seasonBar").style.width = `${Math.min(100, (save.season_points / SEASON_TIER_REQUIREMENTS[SEASON_MAX_TIER]) * 100)}%`;
       document.getElementById("btnClaimSeason").disabled = unclaimed === 0;
       document.getElementById("btnClaimInfinite").disabled = infAvail === 0;
       document.getElementById("seasonLog").textContent = seasonLogText;
 
-      document.getElementById("questList").innerHTML = ["hourly", "daily"].map(g =>
-        `<h4>${g.toUpperCase()}</h4>` + (save.quests[g] || []).map(q => `<div class="row"><div><strong>${q.label}</strong> (+${q.reward} SP)</div><div>${q.done ? "✅ DONE" : `${q.progress}/${q.target}`}</div></div>`).join("")
-      ).join("");
+      document.getElementById("infiniteTrackGrid").innerHTML = save.infinite_queue.slice(0, INFINITE_QUEUE_SIZE).map((r, idx) => {
+        const stepNum = (save.infinite_claims_used || 0) + idx + 1;
+        const ready = idx < infAvail;
+        return `
+          <div class="tier-card ${ready ? "ready" : ""}">
+            <div class="tier-head"><span>∞ #${stepNum}</span><span>${ready ? "READY" : `${(SEASON_TIER_REQUIREMENTS[SEASON_MAX_TIER] + stepNum * INFINITE_STEP).toLocaleString()} SP`}</span></div>
+            <div class="note">${r.label}</div>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("regularTrackGrid").innerHTML = Array.from({ length: SEASON_MAX_TIER }, (_, i) => {
+        const t = i + 1;
+        const r = REGULAR_TRACK_REWARDS[t];
+        const claimed = t <= (save.season_claimed_tier || 0);
+        const ready = !claimed && t <= tier;
+        return `
+          <div class="tier-card ${claimed ? "claimed" : ready ? "ready" : ""}">
+            <div class="tier-head"><span>Tier ${t}</span><span>${claimed ? "CLAIMED" : `${SEASON_TIER_REQUIREMENTS[t].toLocaleString()} SP`}</span></div>
+            <div class="note">${r ? r.label : "—"}</div>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("questList").innerHTML =
+        `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;"><h4>HOURLY (+500 SP each)</h4><span class="note" id="hourlyResetTimer"></span></div>` +
+        (save.quests.hourly || []).map(q => `<div class="row"><div><strong>${q.label}</strong> (+${q.reward} SP)</div><div>${q.done ? "✅ DONE" : `${q.progress.toLocaleString()}/${q.target.toLocaleString()}`}</div></div>`).join("") +
+        `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-top:14px;"><h4>DAILY (+5,000 SP each)</h4><span class="note" id="dailyResetTimer"></span></div>` +
+        (save.quests.daily || []).map(q => `<div class="row"><div><strong>${q.label}</strong> (+${q.reward.toLocaleString()} SP)</div><div>${q.done ? "✅ DONE" : `${q.progress.toLocaleString()}/${q.target.toLocaleString()}`}</div></div>`).join("");
+
+      updateFastTimers();
     }
 
     document.getElementById("btnAuthToggle").onclick = () => {
@@ -974,6 +1323,8 @@
 
       currentUser = username;
       save = { ...defaultSave(username, epoch), ...accts[username].save };
+      ensureQuestResets();
+      ensureInfiniteQueue();
       sessionStorage.setItem(SESSION_KEY, username);
       sessionEntries = [];
       await syncCloudMetaAndSave(true);
@@ -1005,12 +1356,13 @@
       document.getElementById("btnAuto").textContent = autoEnabled ? "Stop Auto-Hatch" : "Start Auto-Hatch";
       if (autoEnabled) tryHatch(true);
     };
+    document.getElementById("eggOddsSort").onchange = renderAll;
 
     document.getElementById("btnDailyBoost").onclick = () => {
       const now = Date.now();
       if (now < (save.last_daily_boost || 0) + 86400000) return toast("Daily boost on cooldown!");
       save.last_daily_boost = now;
-      save.boost_expires_at = now + 60 * 60000; // 1 hour, 2x luck, no free items
+      save.boost_expires_at = now + 60 * 60000;
       persistSave(); toast("Daily Boost claimed (1h 2x Luck)!"); renderAll();
     };
 
@@ -1053,33 +1405,30 @@
       for (let i = 1; i <= SEASON_MAX_TIER; i++) if (save.season_points >= SEASON_TIER_REQUIREMENTS[i]) tier = i;
       const start = (save.season_claimed_tier || 0) + 1;
       for (let t = start; t <= tier; t++) {
-        save.eggs[SEASON_1_EGG_ID] = (save.eggs[SEASON_1_EGG_ID] || 0) + 1;
-        if (t === 25) {
-          addInventory("lunar_deity", "none", 1);
-          addInventory("lunar_deity", "shiny", 1);
-        }
-        if (t === 50) {
-          addInventory("solar_deity", "none", 1);
-          addInventory("solar_deity", "shiny", 1);
-        }
+        applyRewardObj(REGULAR_TRACK_REWARDS[t]);
       }
       save.season_claimed_tier = tier;
       persistSave(); toast(`Claimed tiers ${start}–${tier}!`); renderAll();
     };
 
     document.getElementById("btnClaimInfinite").onclick = () => {
+      ensureInfiniteQueue();
       const maxReq = SEASON_TIER_REQUIREMENTS[SEASON_MAX_TIER];
       const avail = Math.max(0, Math.floor((save.season_points - maxReq) / INFINITE_STEP) - (save.infinite_claims_used || 0));
       if (!avail) return;
-      const pulls = [];
       const capped = Math.min(avail, 100);
+      const claimedLabels = [];
+      const bonusPets = [];
       for (let i = 0; i < capped; i++) {
-        save.eggs[SEASON_1_EGG_ID] = (save.eggs[SEASON_1_EGG_ID] || 0) + 1;
+        const rew = save.infinite_queue.shift() || rollInfiniteReward();
+        applyRewardObj(rew);
+        claimedLabels.push(rew.label);
+        save.infinite_queue.push(rollInfiniteReward());
         const p = rollSeasonInfinitePet();
-        if (p) pulls.push(p);
+        if (p) bonusPets.push(p);
       }
       save.infinite_claims_used = (save.infinite_claims_used || 0) + capped;
-      seasonLogText = `Claimed ${capped} Infinite rewards: +${capped} Season 1 Eggs${pulls.length ? `, pets: ${pulls.slice(0, 6).join(", ")}` : " (no bonus pet hit)"}`;
+      seasonLogText = `Claimed ${capped} Infinite rewards: ${claimedLabels.slice(0, 6).join(", ")}${claimedLabels.length > 6 ? "..." : ""}${bonusPets.length ? ` | Bonus pets: ${bonusPets.slice(0, 4).join(", ")}` : ""}`;
       persistSave(); syncCloudMetaAndSave(true);
       toast(`Claimed ${capped} Infinite rewards!`); renderAll();
     };
@@ -1128,12 +1477,16 @@
     document.getElementById("invRarity").onchange = renderAll;
     document.getElementById("invVariant").onchange = renderAll;
 
+    // 100ms loop for smooth 0.1s cooldown text, auto-hatch shake, and quest reset timers
     setInterval(() => {
-      if (currentUser && save) {
-        if (autoEnabled && Date.now() >= nextHatchAt) tryHatch(false);
-        renderAll();
+      if (!currentUser || !save) return;
+      ensureQuestResets();
+      if (autoEnabled && Date.now() >= nextHatchAt) {
+        tryHatch(true);
+      } else {
+        updateFastTimers();
       }
-    }, 250);
+    }, 100);
 
     (async () => {
       const savedUser = sessionStorage.getItem(SESSION_KEY);
@@ -1144,6 +1497,8 @@
         save = (accts[savedUser].save?.reset_epoch || 0) < epoch
           ? defaultSave(savedUser, epoch)
           : { ...defaultSave(savedUser, epoch), ...accts[savedUser].save };
+        ensureQuestResets();
+        ensureInfiniteQueue();
         await syncCloudMetaAndSave(false);
       }
       renderAll();
