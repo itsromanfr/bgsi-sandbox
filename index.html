@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BGSI Sandbox — Solo Edition</title>
+  <title>BGSI Sandbox</title>
   <style>
     :root {
       --bg: #0c0f1a;
@@ -15,6 +15,7 @@
       --accent: #5865f2;
       --accent-2: #9b59b6;
       --good: #2ecc71;
+      --bad: #e74c3c;
       --legendary: #e67e22;
       --secret: #f1c40f;
       --celestial: #00ffff;
@@ -46,40 +47,32 @@
       justify-content: space-between;
     }
 
-    .brand { font-weight: 800; font-size: 16px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 16px; }
+    .pill {
+      font-size: 11px; padding: 3px 9px; border-radius: 999px;
+      background: rgba(88, 101, 242, 0.2); border: 1px solid rgba(88, 101, 242, 0.5); color: #dbe2ff;
+    }
+    .pill.live { background: rgba(46, 204, 113, 0.18); border-color: rgba(46, 204, 113, 0.55); color: #86efac; }
+
     .stats-bar { display: flex; flex-wrap: wrap; gap: 7px; }
     .stat {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 5px 10px;
-      font-size: 12px;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 10px; padding: 5px 10px; font-size: 12px;
     }
     .stat span { color: var(--muted); }
 
     nav {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      padding: 12px 18px 0;
-      max-width: 1320px;
-      margin: 0 auto;
+      display: flex; flex-wrap: wrap; gap: 8px;
+      padding: 12px 18px 0; max-width: 1320px; margin: 0 auto;
     }
     .tab-btn {
-      background: var(--panel);
-      color: var(--muted);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 9px 13px;
-      font-weight: 600;
-      font-size: 13px;
-      cursor: pointer;
+      background: var(--panel); color: var(--muted); border: 1px solid var(--border);
+      border-radius: 10px; padding: 9px 13px; font-weight: 600; font-size: 13px; cursor: pointer;
     }
     .tab-btn:hover { color: var(--text); border-color: var(--accent); }
     .tab-btn.active {
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: #fff;
-      border-color: transparent;
+      color: #fff; border-color: transparent;
     }
 
     main { max-width: 1320px; margin: 0 auto; padding: 14px 18px 44px; }
@@ -87,29 +80,32 @@
     .tab-panel.active { display: block; }
 
     .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 16px;
-      margin-bottom: 14px;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 16px; padding: 16px; margin-bottom: 14px;
     }
+
+    .auth-overlay {
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(8, 11, 20, 0.92); backdrop-filter: blur(8px);
+      display: flex; align-items: center; justify-content: center; padding: 18px;
+    }
+    .auth-overlay.hidden { display: none; }
+    .auth-card {
+      width: 100%; max-width: 440px;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 18px; padding: 22px;
+    }
+    .auth-card h2 { margin: 0 0 6px; }
+    .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+    .field label { font-size: 12px; color: var(--muted); }
 
     .hatch-layout { display: grid; grid-template-columns: 280px 1fr; gap: 16px; }
     @media (max-width: 900px) { .hatch-layout { grid-template-columns: 1fr; } }
 
     .egg-btn {
-      width: 100%;
-      text-align: left;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 11px 12px;
-      color: var(--text);
-      cursor: pointer;
-      margin-bottom: 8px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
+      width: 100%; text-align: left; background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 11px 12px; color: var(--text); cursor: pointer;
+      margin-bottom: 8px; display: flex; align-items: center; gap: 10px;
     }
     .egg-btn.selected { border-color: #93b0ff; background: #232c4c; }
     .egg-btn img { width: 38px; height: 38px; object-fit: contain; border-radius: 8px; background: rgba(0,0,0,0.25); }
@@ -155,26 +151,53 @@
     .bar-wrap { width: 100%; height: 12px; background: #0c0f1a; border-radius: 999px; overflow: hidden; margin: 8px 0; border: 1px solid var(--border); }
     .bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--infinity)); transition: width 0.25s ease; }
     .note { color: var(--muted); font-size: 12px; line-height: 1.5; }
-    .toast { position: fixed; right: 18px; bottom: 18px; z-index: 60; background: #17203d; border: 1px solid var(--accent); color: #fff; padding: 10px 14px; border-radius: 12px; font-size: 13px; opacity: 0; transition: 0.2s; }
+    .toast { position: fixed; right: 18px; bottom: 18px; z-index: 120; background: #17203d; border: 1px solid var(--accent); color: #fff; padding: 10px 14px; border-radius: 12px; font-size: 13px; opacity: 0; transition: 0.2s; }
     .toast.show { opacity: 1; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
   </style>
 </head>
 <body>
+  <div class="auth-overlay" id="authOverlay">
+    <div class="auth-card">
+      <h2 id="authTitle">Log In</h2>
+      <p class="note" id="authSubtitle">Create an account or log in to save your pets.</p>
+      <div class="field">
+        <label for="authUser">Username</label>
+        <input id="authUser" placeholder="e.g. roman" autocomplete="username" />
+      </div>
+      <div class="field">
+        <label for="authPass">Password</label>
+        <input id="authPass" type="password" placeholder="At least 6 characters" autocomplete="current-password" />
+      </div>
+      <div class="controls" style="justify-content:flex-start;">
+        <button class="primary" id="btnAuthSubmit">Log In</button>
+        <button class="secondary" id="btnAuthToggle">Need an account? Sign Up</button>
+      </div>
+      <p class="note" id="authStatus" style="margin-top:10px;"></p>
+    </div>
+  </div>
+
   <header>
-    <div class="brand"><span>BGSI Sandbox (Solo)</span></div>
-    <div class="stats-bar" id="statsBar"></div>
+    <div class="brand">
+      <span>BGSI Sandbox</span>
+      <span class="pill" id="accountPill">Logged out</span>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+      <div class="stats-bar" id="statsBar"></div>
+      <button class="secondary" id="btnLogout" style="padding:6px 11px;font-size:12px;">Log Out</button>
+    </div>
   </header>
 
   <nav>
     <button class="tab-btn active" data-tab="hatch">Hatch / Auto-Hatch</button>
-    <button class="tab-btn" data-tab="inventory">Inventory</button>
+    <button class="tab-btn" data-tab="inventory">Pets</button>
     <button class="tab-btn" data-tab="craft">Craft (10→1)</button>
     <button class="tab-btn" data-tab="potions">Potions &amp; Boosts</button>
     <button class="tab-btn" data-tab="fragments">Fragments</button>
     <button class="tab-btn" data-tab="season">Season Pass</button>
     <button class="tab-btn" data-tab="quests">Quests</button>
     <button class="tab-btn" data-tab="redeem">Redeem</button>
-    <button class="tab-btn" data-tab="exists">Exists</button>
+    <button class="tab-btn" id="ownerTabBtn" data-tab="owner" style="display:none;">Owner</button>
   </nav>
 
   <main>
@@ -190,6 +213,7 @@
               <button class="good" id="btnAuto">Start Auto-Hatch</button>
               <button class="secondary" id="btnClearSession">Clear Session</button>
             </div>
+            <div class="note" id="cooldownLabel"></div>
             <div class="note" id="hatchMeta"></div>
           </div>
           <h4 style="margin:8px 0 0;">Session Grid</h4>
@@ -202,7 +226,7 @@
       <div class="card">
         <div class="row" style="background:transparent;border:none;padding:0 0 10px;">
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-            <strong id="invOwnerLabel">Viewing: Your Inventory</strong>
+            <strong>Pets</strong>
             <select id="invRarity">
               <option value="ALL">All Rarities</option>
               <option value="Void">Void</option>
@@ -223,12 +247,6 @@
               <option value="xl_shiny_mythic">XL Shiny Mythic</option>
             </select>
           </div>
-          <div style="display:flex;flex-wrap:wrap;gap:8px;">
-            <button class="secondary" id="btnExportSave">Export Save (.json)</button>
-            <button class="secondary" id="btnImportSave">Import Save (.json)</button>
-            <input type="file" id="importFileInput" accept=".json,application/json" style="display:none;" />
-            <button class="danger" id="btnResetAll">Reset All (Local)</button>
-          </div>
         </div>
         <div id="invEggsBox" style="margin-bottom:12px;"></div>
         <div class="grid" id="inventoryGrid"></div>
@@ -238,7 +256,7 @@
     <section id="tab-craft" class="tab-panel">
       <div class="card">
         <h3 style="margin:0 0 6px;">Craft (10 → 1 Shiny Upgrade)</h3>
-        <p class="note">Matches your bot's <code>/craft</code> recipe: 10 Normal → 1 Shiny, or 10 Mythic → 1 Shiny Mythic (Timberdoodle Mythic excluded).</p>
+        <p class="note">10 Normal → 1 Shiny, or 10 Mythic → 1 Shiny Mythic (Timberdoodle Mythic excluded).</p>
         <div id="craftList"></div>
       </div>
     </section>
@@ -273,6 +291,7 @@
           <button class="good" id="btnClaimSeason">Claim Tier Rewards</button>
           <button class="danger" id="btnClaimInfinite">Claim ALL Infinite</button>
         </div>
+        <div id="seasonLog" class="note" style="white-space:pre-line;margin-top:10px;"></div>
       </div>
     </section>
 
@@ -287,18 +306,31 @@
           <input id="codeInput" placeholder="ELIXIRS, FRAGMENTS, TESTINGFRAGMENTS, TESTINGPOTIONS, TESTINGSEASON" style="min-width:340px;" />
           <button class="primary" id="btnRedeem">Redeem</button>
         </div>
-        <p class="note" style="margin-top:10px;">Codes from your bot: <code>ELIXIRS</code>, <code>FRAGMENTS</code>, <code>TESTINGFRAGMENTS</code>, <code>TESTINGPOTIONS</code>, <code>TESTINGSEASON</code>.</p>
       </div>
     </section>
 
-    <section id="tab-exists" class="tab-panel">
-      <div class="card"><h3 style="margin:0 0 8px;">Global Exists (Legendary+)</h3><div id="existsList"></div></div>
+    <section id="tab-owner" class="tab-panel">
+      <div class="card">
+        <h3 style="margin:0 0 8px;">Owner Controls</h3>
+        <p class="note">Global reset clears all accounts/saves in Supabase (if configured) and bumps the global <code>reset_epoch</code> so every player's local/cloud save is wiped on next sync.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+          <input id="ownerResetConfirm" placeholder="Type RESET ALL to confirm" />
+          <button class="danger" id="btnGlobalReset">Reset Everyone's Data</button>
+        </div>
+        <p class="note" id="ownerStatus" style="margin-top:10px;"></p>
+      </div>
     </section>
   </main>
 
   <div class="toast" id="toast"></div>
 
   <script>
+    const CLOUD_CONFIG = {
+      url: "",
+      anonKey: "",
+      ownerUsername: "itsromanfr"
+    };
+
     const EGGS = {
       common_egg: {
         id: "common_egg",
@@ -390,6 +422,7 @@
     const SEASON_MAX_TIER = 15;
     const INFINITE_STEP = 1000;
     const CRAFT_COST = 10;
+    const BASE_HATCH_COOLDOWN_MS = 1800;
 
     const REDEEM_CODES = {
       ELIXIRS: { elixirs: { egg_elixir: 1, infinity_elixir: 1 }, potions: {}, fragments: {}, seasonPoints: 0 },
@@ -408,11 +441,16 @@
     }
     const PET_BY_ID = Object.fromEntries(getAllPets().map(p => [p.id, p]));
 
-    const SAVE_KEY = "bgsi_bot_mirror_v1";
-    function defaultSave() {
+    const ACCOUNTS_KEY = "bgsi_accounts_v1";
+    const SESSION_KEY = "bgsi_session_user_v1";
+    const GLOBAL_EPOCH_KEY = "bgsi_global_reset_epoch_v1";
+
+    function defaultSave(username, epoch = 0) {
       return {
-        playerName: "Player_" + Math.floor(1000 + Math.random() * 9000),
+        username,
+        reset_epoch: epoch,
         luck: 1.0,
+        hatch_speed_mult: 1.0,
         eggs_hatched: 0,
         egg_hatches: { common_egg: 0 },
         last_daily_boost: 0,
@@ -443,14 +481,30 @@
       };
     }
 
-    function loadSave() {
-      try { return { ...defaultSave(), ...JSON.parse(localStorage.getItem(SAVE_KEY) || "{}") }; }
-      catch { return defaultSave(); }
+    async function sha256(text) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+      return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
     }
-    let save = loadSave();
+
+    function loadAccounts() {
+      try { return JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || "{}"); }
+      catch { return {}; }
+    }
+    function saveAccounts(accts) {
+      localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accts));
+    }
+    function getGlobalEpoch() {
+      return Number(localStorage.getItem(GLOBAL_EPOCH_KEY) || "0") || 0;
+    }
+
+    let currentUser = null;
+    let save = null;
+    let isSignupMode = false;
     let selectedEggId = "common_egg";
     let sessionEntries = [];
-    let autoTimer = null;
+    let nextHatchAt = 0;
+    let autoEnabled = false;
+    let seasonLogText = "";
 
     function toast(msg) {
       const el = document.getElementById("toast");
@@ -460,7 +514,17 @@
       toast._t = setTimeout(() => el.classList.remove("show"), 2200);
     }
 
+    function isOwner() {
+      return currentUser && currentUser.toLowerCase() === String(CLOUD_CONFIG.ownerUsername || "").toLowerCase();
+    }
+
+    function getHatchCooldownMs() {
+      const speed = Math.max(1, Number(save?.hatch_speed_mult || 1));
+      return Math.max(350, Math.round(BASE_HATCH_COOLDOWN_MS / speed));
+    }
+
     function syncPotionQueue() {
+      if (!save) return;
       const now = Date.now();
       if ((save.luck_potion_expires || 0) <= now) {
         save.luck_potion_tier = 0;
@@ -469,20 +533,20 @@
     }
 
     function fragMult(id) {
-      const used = Math.min(FRAGMENT_MAX, save.fragments[id]?.used || 0);
+      const used = Math.min(FRAGMENT_MAX, save?.fragments?.[id]?.used || 0);
       return 1 + used / FRAGMENT_MAX;
     }
 
     function bonusHatches() {
       let b = 0;
       for (const id of Object.keys(FRAGMENTS)) {
-        if ((save.fragments[id]?.used || 0) >= FRAGMENT_MAX) b += 1;
+        if ((save?.fragments?.[id]?.used || 0) >= FRAGMENT_MAX) b += 1;
       }
       return b;
     }
 
     function getHatchCount() {
-      const base = (save.egg_elixir_expires || 0) > Date.now() ? 2 : 1;
+      const base = (save?.egg_elixir_expires || 0) > Date.now() ? 2 : 1;
       return base + bonusHatches();
     }
 
@@ -589,10 +653,75 @@
     }
 
     function persistSave() {
-      localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+      if (!currentUser || !save) return;
+      const accts = loadAccounts();
+      if (!accts[currentUser]) return;
+      accts[currentUser].save = save;
+      saveAccounts(accts);
     }
 
-    function doHatch(animate = true) {
+    async function cloudFetch(path, options = {}) {
+      if (!CLOUD_CONFIG.url || !CLOUD_CONFIG.anonKey) return null;
+      return fetch(`${CLOUD_CONFIG.url}/rest/v1/${path}`, {
+        ...options,
+        headers: {
+          "Content-Type": "application/json",
+          apikey: CLOUD_CONFIG.anonKey,
+          Authorization: `Bearer ${CLOUD_CONFIG.anonKey}`,
+          ...(options.headers || {})
+        }
+      });
+    }
+
+    async function syncCloudMetaAndSave(push = false) {
+      if (!CLOUD_CONFIG.url || !CLOUD_CONFIG.anonKey || !currentUser || !save) return;
+      try {
+        const metaRes = await cloudFetch("global_meta?id=eq.1&select=reset_epoch");
+        if (metaRes && metaRes.ok) {
+          const rows = await metaRes.json();
+          const remoteEpoch = Number(rows?.[0]?.reset_epoch || 0);
+          if (remoteEpoch > getGlobalEpoch()) {
+            localStorage.setItem(GLOBAL_EPOCH_KEY, String(remoteEpoch));
+            save = defaultSave(currentUser, remoteEpoch);
+            sessionEntries = [];
+            persistSave();
+          }
+        }
+        if (push) {
+          await cloudFetch("player_accounts?on_conflict=username", {
+            method: "POST",
+            headers: { Prefer: "resolution=merge-duplicates" },
+            body: JSON.stringify({
+              username: currentUser,
+              reset_epoch: save.reset_epoch || 0,
+              payload: save,
+              updated_at: new Date().toISOString()
+            })
+          });
+        }
+      } catch {}
+    }
+
+    function rollSeasonInfinitePet() {
+      const pool = SEASON_SPECIAL_PETS;
+      const total = pool.reduce((acc, p) => acc + p.chance, 0);
+      let r = Math.random() * total;
+      let chosen = pool[0];
+      for (const p of pool) {
+        if (r < p.chance) { chosen = p; break; }
+        r -= p.chance;
+      }
+      const variant = rollVariant(chosen, false);
+      addInventory(chosen.id, variant, 1);
+      return `${formatVariant(variant)} ${chosen.name}`;
+    }
+
+    function tryHatch(animate = true) {
+      if (!save) return;
+      const now = Date.now();
+      if (now < nextHatchAt) return;
+      nextHatchAt = now + getHatchCooldownMs();
+
       const egg = EGGS[selectedEggId] || EGGS.common_egg;
       const count = getHatchCount();
       if (animate) {
@@ -609,6 +738,7 @@
       }
       sessionEntries.sort((a, b) => (RARITY_RANK[b.pet.rarity] || 0) - (RARITY_RANK[a.pet.rarity] || 0) || (VARIANT_RANK[b.variant] || 0) - (VARIANT_RANK[a.variant] || 0));
       persistSave();
+      syncCloudMetaAndSave(true);
       renderAll();
     }
 
@@ -626,12 +756,31 @@
     }
 
     function renderAll() {
+      const overlay = document.getElementById("authOverlay");
+      if (!currentUser || !save) {
+        overlay.classList.remove("hidden");
+        return;
+      }
+      overlay.classList.add("hidden");
+
+      const pill = document.getElementById("accountPill");
+      pill.textContent = isOwner() ? `${currentUser} (Owner)` : currentUser;
+      pill.classList.toggle("live", true);
+      document.getElementById("ownerTabBtn").style.display = isOwner() ? "inline-block" : "none";
+
       document.getElementById("statsBar").innerHTML = `
         <div class="stat"><span>Luck:</span> <strong>${getEffectiveLuck()}x</strong></div>
         <div class="stat"><span>Multi-Hatch:</span> <strong>${getHatchCount()}x</strong></div>
         <div class="stat"><span>Hatches:</span> <strong>${save.eggs_hatched.toLocaleString()}</strong></div>
         <div class="stat"><span>Season SP:</span> <strong>${save.season_points.toLocaleString()}</strong></div>
       `;
+
+      const remMs = Math.max(0, nextHatchAt - Date.now());
+      const onCd = remMs > 0;
+      const btnHatch = document.getElementById("btnHatch");
+      btnHatch.disabled = onCd;
+      btnHatch.textContent = onCd ? `Cooldown (${(remMs / 1000).toFixed(1)}s)` : `Hatch (${getHatchCount()}x)`;
+      document.getElementById("cooldownLabel").textContent = `Hatch cooldown: ${(getHatchCooldownMs() / 1000).toFixed(2)}s`;
 
       document.getElementById("eggList").innerHTML = Object.values(EGGS).map(e => `
         <button class="egg-btn ${e.id === selectedEggId ? "selected" : ""}" data-egg="${e.id}">
@@ -643,11 +792,9 @@
       const egg = EGGS[selectedEggId] || EGGS.common_egg;
       document.getElementById("eggTitle").textContent = egg.name;
       document.getElementById("eggImg").src = egg.image;
-      document.getElementById("btnHatch").textContent = `Hatch (${getHatchCount()}x)`;
       document.getElementById("hatchMeta").textContent = egg.pets.map(p => `${p.name} (${p.rarity} ${p.chance}%)`).join(" • ");
       document.getElementById("sessionGrid").innerHTML = sessionEntries.slice(0, 12).map(e => cardHtml(e.pet, e.variant, e.count)).join("") || `<p class="note">No pulls yet.</p>`;
 
-      document.getElementById("invOwnerLabel").textContent = `Viewing: ${save.playerName}`;
       const s1Count = save.eggs?.[SEASON_1_EGG_ID] || 0;
       document.getElementById("invEggsBox").innerHTML = s1Count > 0
         ? `<button class="good" id="btnOpenS1">Open All Season 1 Eggs (${s1Count})</button>`
@@ -657,7 +804,7 @@
         const s1Egg = INVENTORY_EGGS[SEASON_1_EGG_ID];
         const pulls = rollFromEgg(s1Egg, s1Count);
         save.eggs[SEASON_1_EGG_ID] = 0;
-        persistSave();
+        persistSave(); syncCloudMetaAndSave(true);
         toast(`Opened ${s1Count} Season 1 Eggs (${pulls.length} pets)!`);
         renderAll();
       };
@@ -674,7 +821,7 @@
         .filter(x => rarityFilter === "ALL" || x.pet.rarity === rarityFilter)
         .filter(x => variantFilter === "ALL" || x.variant === variantFilter)
         .sort((a, b) => (RARITY_RANK[b.pet.rarity] || 0) - (RARITY_RANK[a.pet.rarity] || 0) || (VARIANT_RANK[b.variant] || 0) - (VARIANT_RANK[a.variant] || 0));
-      document.getElementById("inventoryGrid").innerHTML = invEntries.map(x => cardHtml(x.pet, x.variant, x.count)).join("") || `<p class="note">No pets matching filter.</p>`;
+      document.getElementById("inventoryGrid").innerHTML = invEntries.map(x => cardHtml(x.pet, x.variant, x.count)).join("") || `<p class="note">No pets yet.</p>`;
 
       const craftRows = Object.entries(save.inventory || {})
         .filter(([k, c]) => c >= CRAFT_COST && !k.includes("shiny"))
@@ -694,7 +841,7 @@
         if (maxCrafts < 1) return;
         save.inventory[k] -= maxCrafts * CRAFT_COST;
         addInventory(petId, target, maxCrafts);
-        persistSave();
+        persistSave(); syncCloudMetaAndSave(true);
         toast(`Crafted ${maxCrafts}x ${formatVariant(target)}!`);
         renderAll();
       });
@@ -709,7 +856,7 @@
         ...Object.entries(save.elixirs || {}).filter(([,v]) => v > 0).map(([id, v]) => `<div class="row"><strong>${id} (x${v})</strong><button class="secondary" data-use-el="${id}">Use 1</button></div>`),
         ...Object.entries(save.potions || {}).filter(([,v]) => v > 0).map(([t, v]) => `<div class="row"><strong>Luck Potion T${t} (x${v})</strong><button class="secondary" data-use-pot="${t}">Use 1</button></div>`)
       ].join("");
-      document.getElementById("potionList").innerHTML = potHtml || `<p class="note">Bag empty. Claim Daily Boost or redeem ELIXIRS / TESTINGPOTIONS.</p>`;
+      document.getElementById("potionList").innerHTML = potHtml || `<p class="note">Bag empty.</p>`;
       document.querySelectorAll("[data-use-el]").forEach(b => b.onclick = () => {
         const id = b.dataset.useEl;
         save.elixirs[id] -= 1;
@@ -741,35 +888,87 @@
       document.getElementById("seasonBar").style.width = `${Math.min(100, (save.season_points / SEASON_TIER_REQUIREMENTS[SEASON_MAX_TIER]) * 100)}%`;
       document.getElementById("btnClaimSeason").disabled = unclaimed === 0;
       document.getElementById("btnClaimInfinite").disabled = infAvail === 0;
+      document.getElementById("seasonLog").textContent = seasonLogText;
 
       document.getElementById("questList").innerHTML = ["hourly", "daily"].map(g =>
         `<h4>${g.toUpperCase()}</h4>` + (save.quests[g] || []).map(q => `<div class="row"><div><strong>${q.label}</strong> (+${q.reward} SP)</div><div>${q.done ? "✅ DONE" : `${q.progress}/${q.target}`}</div></div>`).join("")
       ).join("");
-
-      const existRows = Object.entries(save.inventory || {})
-        .filter(([, c]) => c > 0)
-        .map(([k, c]) => {
-          const [petId, variant] = k.split("::");
-          return { pet: PET_BY_ID[petId], variant, count: c };
-        })
-        .filter(x => x.pet && HIGH_TIER_RARITIES.has(x.pet.rarity))
-        .sort((a, b) => (RARITY_RANK[b.pet.rarity] || 0) - (RARITY_RANK[a.pet.rarity] || 0));
-      document.getElementById("existsList").innerHTML = existRows.map(x => `<div class="row"><strong>${formatVariant(x.variant)} ${x.pet.name}</strong> (${x.pet.rarity}) — <strong>${x.count} exist</strong></div>`).join("") || `<p class="note">No Legendary+ pets yet.</p>`;
     }
 
+    document.getElementById("btnAuthToggle").onclick = () => {
+      isSignupMode = !isSignupMode;
+      document.getElementById("authTitle").textContent = isSignupMode ? "Create Account" : "Log In";
+      document.getElementById("btnAuthSubmit").textContent = isSignupMode ? "Sign Up" : "Log In";
+      document.getElementById("btnAuthToggle").textContent = isSignupMode ? "Already have an account? Log In" : "Need an account? Sign Up";
+      document.getElementById("authStatus").textContent = "";
+    };
+
+    document.getElementById("btnAuthSubmit").onclick = async () => {
+      const username = document.getElementById("authUser").value.trim().toLowerCase();
+      const pass = document.getElementById("authPass").value;
+      const statusEl = document.getElementById("authStatus");
+      if (!/^[a-z0-9_-]{3,24}$/.test(username)) {
+        statusEl.textContent = "Username must be 3–24 chars (letters, numbers, _, -).";
+        return;
+      }
+      if (pass.length < 6) {
+        statusEl.textContent = "Password must be at least 6 characters.";
+        return;
+      }
+      const hash = await sha256(`${username}:${pass}`);
+      const accts = loadAccounts();
+      const epoch = getGlobalEpoch();
+
+      if (isSignupMode) {
+        if (accts[username]) {
+          statusEl.textContent = "That account already exists. Switch to Log In.";
+          return;
+        }
+        accts[username] = { passwordHash: hash, save: defaultSave(username, epoch) };
+        saveAccounts(accts);
+      } else {
+        if (!accts[username] || accts[username].passwordHash !== hash) {
+          statusEl.textContent = "Invalid username or password.";
+          return;
+        }
+        if ((accts[username].save?.reset_epoch || 0) < epoch) {
+          accts[username].save = defaultSave(username, epoch);
+          saveAccounts(accts);
+        }
+      }
+
+      currentUser = username;
+      save = { ...defaultSave(username, epoch), ...accts[username].save };
+      sessionStorage.setItem(SESSION_KEY, username);
+      sessionEntries = [];
+      await syncCloudMetaAndSave(true);
+      renderAll();
+      toast(`Welcome, ${username}!`);
+    };
+
+    document.getElementById("btnLogout").onclick = () => {
+      autoEnabled = false;
+      document.getElementById("btnAuto").textContent = "Start Auto-Hatch";
+      currentUser = null;
+      save = null;
+      sessionStorage.removeItem(SESSION_KEY);
+      renderAll();
+    };
+
     document.querySelectorAll(".tab-btn").forEach(btn => btn.onclick = () => {
+      if (btn.dataset.tab === "owner" && !isOwner()) return;
       document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
       document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
       btn.classList.add("active");
       document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
     });
 
-    document.getElementById("btnHatch").onclick = () => doHatch(true);
+    document.getElementById("btnHatch").onclick = () => tryHatch(true);
     document.getElementById("btnClearSession").onclick = () => { sessionEntries = []; renderAll(); };
     document.getElementById("btnAuto").onclick = () => {
-      const btn = document.getElementById("btnAuto");
-      if (autoTimer) { clearInterval(autoTimer); autoTimer = null; btn.textContent = "Start Auto-Hatch"; }
-      else { doHatch(true); autoTimer = setInterval(() => doHatch(false), 1500); btn.textContent = "Stop Auto-Hatch"; }
+      autoEnabled = !autoEnabled;
+      document.getElementById("btnAuto").textContent = autoEnabled ? "Stop Auto-Hatch" : "Start Auto-Hatch";
+      if (autoEnabled) tryHatch(true);
     };
 
     document.getElementById("btnDailyBoost").onclick = () => {
@@ -829,9 +1028,16 @@
       const maxReq = SEASON_TIER_REQUIREMENTS[SEASON_MAX_TIER];
       const avail = Math.max(0, Math.floor((save.season_points - maxReq) / INFINITE_STEP) - (save.infinite_claims_used || 0));
       if (!avail) return;
-      save.eggs[SEASON_1_EGG_ID] = (save.eggs[SEASON_1_EGG_ID] || 0) + avail;
-      save.infinite_claims_used += avail;
-      persistSave(); toast(`Claimed ${avail} Infinite rewards!`); renderAll();
+      const pulls = [];
+      const capped = Math.min(avail, 250);
+      for (let i = 0; i < capped; i++) {
+        save.eggs[SEASON_1_EGG_ID] = (save.eggs[SEASON_1_EGG_ID] || 0) + 1;
+        pulls.push(rollSeasonInfinitePet());
+      }
+      save.infinite_claims_used = (save.infinite_claims_used || 0) + capped;
+      seasonLogText = `Claimed ${capped} Infinite rewards: +${capped} Season 1 Eggs & pets (${pulls.slice(0, 6).join(", ")}${pulls.length > 6 ? "..." : ""})`;
+      persistSave(); syncCloudMetaAndSave(true);
+      toast(`Claimed ${capped} Infinite rewards!`); renderAll();
     };
 
     document.getElementById("btnRedeem").onclick = () => {
@@ -850,49 +1056,61 @@
       persistSave(); toast(`Redeemed ${code}!`); renderAll();
     };
 
+    document.getElementById("btnGlobalReset").onclick = async () => {
+      if (!isOwner()) return toast("Owner only.");
+      if (document.getElementById("ownerResetConfirm").value.trim() !== "RESET ALL") {
+        return toast('Type "RESET ALL" to confirm.');
+      }
+      const nextEpoch = getGlobalEpoch() + 1;
+      localStorage.setItem(GLOBAL_EPOCH_KEY, String(nextEpoch));
+
+      const accts = loadAccounts();
+      for (const u of Object.keys(accts)) {
+        accts[u].save = defaultSave(u, nextEpoch);
+      }
+      saveAccounts(accts);
+      save = defaultSave(currentUser, nextEpoch);
+      sessionEntries = [];
+
+      if (CLOUD_CONFIG.url && CLOUD_CONFIG.anonKey) {
+        try {
+          await cloudFetch("player_accounts?username=neq.__none__", { method: "DELETE" });
+          await cloudFetch("global_meta?id=eq.1", {
+            method: "PATCH",
+            body: JSON.stringify({ reset_epoch: nextEpoch, updated_at: new Date().toISOString() })
+          });
+        } catch {}
+      }
+
+      document.getElementById("ownerResetConfirm").value = "";
+      document.getElementById("ownerStatus").textContent = `Global reset #${nextEpoch} completed.`;
+      toast("Everyone's data has been reset.");
+      renderAll();
+    };
+
     document.getElementById("invRarity").onchange = renderAll;
     document.getElementById("invVariant").onchange = renderAll;
 
-    document.getElementById("btnExportSave").onclick = () => {
-      const bundle = { version: 1, exportedAt: new Date().toISOString(), save };
-      const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${save.playerName || "bgsi_save"}_save.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      toast("Save exported!");
-    };
-
-    const fileInput = document.getElementById("importFileInput");
-    document.getElementById("btnImportSave").onclick = () => fileInput.click();
-    fileInput.onchange = async () => {
-      const file = fileInput.files?.[0];
-      if (!file) return;
-      try {
-        const parsed = JSON.parse(await file.text());
-        const incoming = parsed?.save && typeof parsed.save === "object" ? parsed.save : parsed;
-        if (!incoming || typeof incoming.inventory !== "object") return toast("Invalid save file.");
-        save = { ...defaultSave(), ...incoming };
-        sessionEntries = [];
-        persistSave();
+    setInterval(() => {
+      if (currentUser && save) {
+        if (autoEnabled && Date.now() >= nextHatchAt) tryHatch(false);
         renderAll();
-        toast("Save imported!");
-      } catch {
-        toast("Could not read JSON file.");
-      } finally {
-        fileInput.value = "";
       }
-    };
+    }, 250);
 
-    document.getElementById("btnResetAll").onclick = () => {
-      if (!confirm("Reset local save?")) return;
-      save = defaultSave(); sessionEntries = []; persistSave(); renderAll();
-    };
-
-    setInterval(renderAll, 1000);
-    renderAll();
+    (async () => {
+      const savedUser = sessionStorage.getItem(SESSION_KEY);
+      const accts = loadAccounts();
+      if (savedUser && accts[savedUser]) {
+        currentUser = savedUser;
+        const epoch = getGlobalEpoch();
+        save = (accts[savedUser].save?.reset_epoch || 0) < epoch
+          ? defaultSave(savedUser, epoch)
+          : { ...defaultSave(savedUser, epoch), ...accts[savedUser].save };
+        await syncCloudMetaAndSave(false);
+      }
+      renderAll();
+    })();
   </script>
 </body>
 </html>
