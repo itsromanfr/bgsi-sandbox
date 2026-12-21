@@ -153,7 +153,6 @@
     .note { color: var(--muted); font-size: 12px; line-height: 1.5; }
     .toast { position: fixed; right: 18px; bottom: 18px; z-index: 120; background: #17203d; border: 1px solid var(--accent); color: #fff; padding: 10px 14px; border-radius: 12px; font-size: 13px; opacity: 0; transition: 0.2s; }
     .toast.show { opacity: 1; }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
   </style>
 </head>
 <body>
@@ -196,7 +195,7 @@
     <button class="tab-btn" data-tab="fragments">Fragments</button>
     <button class="tab-btn" data-tab="season">Season Pass</button>
     <button class="tab-btn" data-tab="quests">Quests</button>
-    <button class="tab-btn" data-tab="redeem">Redeem</button>
+    <button class="tab-btn" data-tab="redeem">Codes</button>
     <button class="tab-btn" id="ownerTabBtn" data-tab="owner" style="display:none;">Owner</button>
   </nav>
 
@@ -266,7 +265,7 @@
         <h3 style="margin:0 0 8px;">Potions, Elixirs &amp; Daily Boost</h3>
         <div id="activeBuffsBox" class="note" style="margin-bottom:12px;"></div>
         <div class="controls" style="justify-content:flex-start;">
-          <button class="primary" id="btnDailyBoost">Claim Daily Boost (15m 2x Luck + T1)</button>
+          <button class="primary" id="btnDailyBoost">Claim Daily Boost (1h 2x Luck)</button>
           <button class="secondary" id="btnUseAllPotions">Use ALL Potions &amp; Elixirs</button>
         </div>
         <div id="potionList"></div>
@@ -276,7 +275,7 @@
     <section id="tab-fragments" class="tab-panel">
       <div class="card">
         <h3 style="margin:0 0 6px;">Fragments (Max 250 Each)</h3>
-        <p class="note">Up to 2x multiplier per fragment + 1 bonus Egg Hatch when maxed.</p>
+        <p class="note">Up to 2x multiplier per fragment + 1 bonus Egg Hatch per maxed type.</p>
         <div id="fragmentList"></div>
         <button class="primary" id="btnUseAllFragments">Use All Usable Fragments</button>
       </div>
@@ -301,9 +300,10 @@
 
     <section id="tab-redeem" class="tab-panel">
       <div class="card">
-        <h3 style="margin:0 0 8px;">Redeem Codes</h3>
+        <h3 style="margin:0 0 8px;">Codes</h3>
+        <p class="note">No active codes right now.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <input id="codeInput" placeholder="ELIXIRS, FRAGMENTS, TESTINGFRAGMENTS, TESTINGPOTIONS, TESTINGSEASON" style="min-width:340px;" />
+          <input id="codeInput" placeholder="Enter code..." style="min-width:260px;" />
           <button class="primary" id="btnRedeem">Redeem</button>
         </div>
       </div>
@@ -312,7 +312,7 @@
     <section id="tab-owner" class="tab-panel">
       <div class="card">
         <h3 style="margin:0 0 8px;">Owner Controls</h3>
-        <p class="note">Global reset clears all accounts/saves in Supabase (if configured) and bumps the global <code>reset_epoch</code> so every player's local/cloud save is wiped on next sync.</p>
+        <p class="note">Global reset clears all accounts/saves in Supabase (if configured) and bumps the global <code>reset_epoch</code> so every player's local/cloud save is wiped on next load.</p>
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
           <input id="ownerResetConfirm" placeholder="Type RESET ALL to confirm" />
           <button class="danger" id="btnGlobalReset">Reset Everyone's Data</button>
@@ -331,6 +331,11 @@
       ownerUsername: "itsromanfr"
     };
 
+    const FORCED_WIPE_EPOCH = 2;
+
+    // Empty active codes map
+    const REDEEM_CODES = {};
+
     const EGGS = {
       common_egg: {
         id: "common_egg",
@@ -339,7 +344,7 @@
         affectedByLuck: true,
         pets: [
           {
-            id: "king_doggy", name: "King Doggy", rarity: "Secret", chance: 0.1,
+            id: "king_doggy", name: "King Doggy", rarity: "Secret", chance: 1e-6, // 1/100m
             image: "https://i.postimg.cc/VvFHzLLm/King-Doggy.webp",
             variantImages: {
               shiny: "https://i.postimg.cc/qv6hRmfD/Shiny-King-Doggy.webp",
@@ -348,7 +353,7 @@
             }
           },
           {
-            id: "timberdoodle", name: "Timberdoodle", rarity: "Secret", chance: 0.01, hasMythic: false,
+            id: "timberdoodle", name: "Timberdoodle", rarity: "Infinity", chance: 1e-8, hasMythic: false, // 1/10b
             image: "https://i.postimg.cc/L4kWtvk5/Timberdoodle.webp",
             variantImages: { shiny: "https://i.postimg.cc/Hk8cxSGh/Shiny-Timberdoodle.webp" }
           }
@@ -363,7 +368,7 @@
         image: "https://i.postimg.cc/SKpSC5rg/Common-Egg.webp", affectedByLuck: false,
         pets: [
           {
-            id: "ophanim", name: "Ophanim", rarity: "Legendary", chance: 0.05,
+            id: "ophanim", name: "Ophanim", rarity: "Legendary", chance: 0.1, // 1/1k
             image: "https://cdn.discordapp.com/emojis/1584276326943301702.png",
             variantImages: {
               shiny: "https://cdn.discordapp.com/emojis/1584276323440926922.png",
@@ -372,7 +377,7 @@
             }
           },
           {
-            id: "seraph", name: "Seraph", rarity: "Secret", chance: 0.002,
+            id: "seraph", name: "Seraph", rarity: "Secret", chance: 0.004, // 1/25k
             image: "https://cdn.discordapp.com/emojis/1584276774815268965.png",
             variantImages: {
               shiny: "https://cdn.discordapp.com/emojis/1584276771715551334.png",
@@ -385,10 +390,10 @@
     };
 
     const SEASON_SPECIAL_PETS = [
-      { id: "lunar_deity", name: "Lunar Deity", rarity: "Legendary", chance: 100, image: "https://cdn.discordapp.com/emojis/1584277085176860743.png", variantImages: { shiny: "https://cdn.discordapp.com/emojis/1584277082530127952.png" } },
-      { id: "solar_deity", name: "Solar Deity", rarity: "Legendary", chance: 100, image: "https://cdn.discordapp.com/emojis/1584277079879450704.png", variantImages: { shiny: "https://cdn.discordapp.com/emojis/1584277077375324222.png" } },
+      { id: "lunar_deity", name: "Lunar Deity", rarity: "Legendary", chance: 0, image: "https://cdn.discordapp.com/emojis/1584277085176860743.png", variantImages: { shiny: "https://cdn.discordapp.com/emojis/1584277082530127952.png" } },
+      { id: "solar_deity", name: "Solar Deity", rarity: "Legendary", chance: 0, image: "https://cdn.discordapp.com/emojis/1584277079879450704.png", variantImages: { shiny: "https://cdn.discordapp.com/emojis/1584277077375324222.png" } },
       {
-        id: "crescent_empress", name: "Crescent Empress", rarity: "Legendary", chance: 1,
+        id: "crescent_empress", name: "Crescent Empress", rarity: "Legendary", chance: 1, // 1/100
         image: "https://cdn.discordapp.com/emojis/1584277332817084537.png",
         variantImages: {
           shiny: "https://cdn.discordapp.com/emojis/1584277330946170912.png",
@@ -397,7 +402,7 @@
         }
       },
       {
-        id: "avernus", name: "Avernus", rarity: "Secret", chance: 0.1,
+        id: "avernus", name: "Avernus", rarity: "Secret", chance: 0.1, // 1/1k
         image: "https://cdn.discordapp.com/emojis/1584277585028980906.png",
         variantImages: {
           shiny: "https://cdn.discordapp.com/emojis/1584277582902460627.png",
@@ -410,7 +415,19 @@
     const HIGH_TIER_RARITIES = new Set(["Void", "VOID", "Infinity", "Celestial", "Secret", "Legendary"]);
     const RARITY_RANK = { VOID: 10, Void: 10, Infinity: 9, Celestial: 8, Secret: 7, Legendary: 6 };
     const VARIANT_RANK = { xl_shiny_mythic: 7, xl_mythic: 6, xl_shiny: 5, xl: 4, shiny_mythic: 3, mythic: 2, shiny: 1, none: 0 };
-    const LUCK_POTION_BONUS = { 1: 0.1, 2: 0.25, 3: 0.5, 4: 0.75, 5: 1.25, 6: 2.0, 7: 3.0 };
+
+    // Luck Potions T1-T7: 25%, 50%, 100%, 150%, 200%, 300%, 500% | durations: 5, 10, 15, 20, 30, 45, 60 min
+    const LUCK_POTION_BONUS = { 1: 0.25, 2: 0.50, 3: 1.00, 4: 1.50, 5: 2.00, 6: 3.00, 7: 5.00 };
+    const LUCK_POTION_DURATION_MS = {
+      1: 5 * 60000,
+      2: 10 * 60000,
+      3: 15 * 60000,
+      4: 20 * 60000,
+      5: 30 * 60000,
+      6: 45 * 60000,
+      7: 60 * 60000
+    };
+
     const FRAGMENT_MAX = 250;
     const FRAGMENTS = {
       green_fragment: { id: "green_fragment", name: "Green Fragment", stat: "Luck" },
@@ -418,19 +435,13 @@
       purple_fragment: { id: "purple_fragment", name: "Purple Fragment", stat: "Mythic Chance" },
       rainbow_fragment: { id: "rainbow_fragment", name: "Rainbow Fragment", stat: "XL Chance" }
     };
-    const SEASON_TIER_REQUIREMENTS = [0, 400, 900, 1500, 2200, 3000, 3900, 4900, 6000, 7200, 8500, 10000, 11600, 13300, 15100, 17000];
-    const SEASON_MAX_TIER = 15;
+
+    // Season Pass: T1-T50, 1k per tier (1k to 50k), Infinite step 1k
+    const SEASON_MAX_TIER = 50;
+    const SEASON_TIER_REQUIREMENTS = [0, ...Array.from({ length: SEASON_MAX_TIER }, (_, i) => (i + 1) * 1000)];
     const INFINITE_STEP = 1000;
     const CRAFT_COST = 10;
-    const BASE_HATCH_COOLDOWN_MS = 1800;
-
-    const REDEEM_CODES = {
-      ELIXIRS: { elixirs: { egg_elixir: 1, infinity_elixir: 1 }, potions: {}, fragments: {}, seasonPoints: 0 },
-      FRAGMENTS: { elixirs: {}, potions: {}, fragments: { green_fragment: 5, blue_fragment: 5, purple_fragment: 5, rainbow_fragment: 5 }, seasonPoints: 0 },
-      TESTINGFRAGMENTS: { elixirs: {}, potions: {}, fragments: { green_fragment: 250, blue_fragment: 250, purple_fragment: 250, rainbow_fragment: 250 }, seasonPoints: 0 },
-      TESTINGPOTIONS: { elixirs: { egg_elixir: 1000, infinity_elixir: 1000 }, potions: { 7: 1000 }, fragments: {}, seasonPoints: 0 },
-      TESTINGSEASON: { elixirs: {}, potions: {}, fragments: {}, seasonPoints: 10000000 }
-    };
+    const BASE_HATCH_COOLDOWN_MS = 2500;
 
     function getAllPets() {
       const map = new Map();
@@ -445,7 +456,7 @@
     const SESSION_KEY = "bgsi_session_user_v1";
     const GLOBAL_EPOCH_KEY = "bgsi_global_reset_epoch_v1";
 
-    function defaultSave(username, epoch = 0) {
+    function defaultSave(username, epoch = FORCED_WIPE_EPOCH) {
       return {
         username,
         reset_epoch: epoch,
@@ -470,12 +481,12 @@
         inventory: {},
         quests: {
           hourly: [
-            { label: "Hatch 5 Eggs", target: 5, progress: 0, reward: 400, done: false },
-            { label: "Hatch 1 Legendary+ Pet", target: 1, progress: 0, reward: 450, done: false }
+            { label: "Hatch 50 Eggs", target: 50, progress: 0, reward: 500, done: false },
+            { label: "Hatch 1 Legendary+ Pet", target: 1, progress: 0, reward: 500, done: false }
           ],
           daily: [
-            { label: "Hatch 30 Eggs", target: 30, progress: 0, reward: 2500, done: false },
-            { label: "Hatch 3 Legendary+ Pets", target: 3, progress: 0, reward: 3500, done: false }
+            { label: "Hatch 500 Eggs", target: 500, progress: 0, reward: 5000, done: false },
+            { label: "Hatch 3 Legendary+ Pets", target: 3, progress: 0, reward: 5000, done: false }
           ]
         }
       };
@@ -494,8 +505,22 @@
       localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accts));
     }
     function getGlobalEpoch() {
-      return Number(localStorage.getItem(GLOBAL_EPOCH_KEY) || "0") || 0;
+      return Math.max(FORCED_WIPE_EPOCH, Number(localStorage.getItem(GLOBAL_EPOCH_KEY) || "0") || 0);
     }
+
+    (function enforceImmediateReset() {
+      const currentEpoch = getGlobalEpoch();
+      localStorage.setItem(GLOBAL_EPOCH_KEY, String(currentEpoch));
+      const accts = loadAccounts();
+      let changed = false;
+      for (const u of Object.keys(accts)) {
+        if ((accts[u]?.save?.reset_epoch || 0) < currentEpoch) {
+          accts[u].save = defaultSave(u, currentEpoch);
+          changed = true;
+        }
+      }
+      if (changed) saveAccounts(accts);
+    })();
 
     let currentUser = null;
     let save = null;
@@ -566,6 +591,15 @@
       return v.split("_").map(x => x[0].toUpperCase() + x.slice(1)).join(" ");
     }
 
+    function formatOdds(chancePercent) {
+      if (chancePercent <= 0) return "Guaranteed";
+      const oneIn = Math.round(100 / chancePercent);
+      if (oneIn >= 1e9) return `1/${(oneIn / 1e9).toFixed(oneIn % 1e9 === 0 ? 0 : 1)}B`;
+      if (oneIn >= 1e6) return `1/${(oneIn / 1e6).toFixed(oneIn % 1e6 === 0 ? 0 : 1)}M`;
+      if (oneIn >= 1e3) return `1/${(oneIn / 1e3).toFixed(oneIn % 1e3 === 0 ? 0 : 1)}K`;
+      return `1/${oneIn}`;
+    }
+
     function getPetImage(pet, v) {
       if (v && v !== "none" && pet.variantImages?.[v]) return pet.variantImages[v];
       if (v?.startsWith("xl_")) {
@@ -581,9 +615,9 @@
     }
 
     function rollVariant(pet, infActive) {
-      const shinyOdds = Math.max(1, Math.round((infActive ? 20 : 40) / fragMult("blue_fragment")));
-      const mythicOdds = Math.max(1, Math.round((infActive ? 50 : 100) / fragMult("purple_fragment")));
-      const xlOdds = Math.max(1, Math.round((infActive ? 250 : 500) / fragMult("rainbow_fragment")));
+      const shinyOdds = Math.max(1, (infActive ? 20 : 40) / fragMult("blue_fragment"));
+      const mythicOdds = Math.max(1, (infActive ? 50 : 100) / fragMult("purple_fragment"));
+      const xlOdds = Math.max(1, (infActive ? 250 : 500) / fragMult("rainbow_fragment"));
       const shiny = Math.random() < 1 / shinyOdds;
       const mythic = pet.rarity !== "Common" && pet.hasMythic !== false && pet.id !== "timberdoodle" && Math.random() < 1 / mythicOdds;
       const xl = HIGH_TIER_RARITIES.has(pet.rarity) && Math.random() < 1 / xlOdds;
@@ -632,7 +666,7 @@
       }
       save.eggs_hatched += count;
       save.egg_hatches[egg.id] = (save.egg_hatches[egg.id] || 0) + count;
-      save.season_points += count * 15;
+      // 0 season points from hatching
       bumpQuest("hatch", count);
       return pulls;
     }
@@ -693,7 +727,7 @@
             headers: { Prefer: "resolution=merge-duplicates" },
             body: JSON.stringify({
               username: currentUser,
-              reset_epoch: save.reset_epoch || 0,
+              reset_epoch: save.reset_epoch || FORCED_WIPE_EPOCH,
               payload: save,
               updated_at: new Date().toISOString()
             })
@@ -703,14 +737,14 @@
     }
 
     function rollSeasonInfinitePet() {
-      const pool = SEASON_SPECIAL_PETS;
-      const total = pool.reduce((acc, p) => acc + p.chance, 0);
-      let r = Math.random() * total;
-      let chosen = pool[0];
+      const pool = SEASON_SPECIAL_PETS.filter(p => p.chance > 0);
+      let r = Math.random() * 100;
+      let chosen = null;
       for (const p of pool) {
         if (r < p.chance) { chosen = p; break; }
         r -= p.chance;
       }
+      if (!chosen) return null;
       const variant = rollVariant(chosen, false);
       addInventory(chosen.id, variant, 1);
       return `${formatVariant(variant)} ${chosen.name}`;
@@ -750,7 +784,7 @@
           <div class="badge-count">x${count}</div>
           <div class="pet-art"><img src="${getPetImage(pet, variant)}" alt="${pet.name}" /></div>
           <div class="pet-name">${formatVariant(variant) === "Normal" ? pet.name : formatVariant(variant) + " " + pet.name}</div>
-          <div class="pet-meta">${pet.rarity} · ${pet.chance}%</div>
+          <div class="pet-meta">${pet.rarity} · ${formatOdds(pet.chance)}</div>
         </div>
       `;
     }
@@ -792,7 +826,7 @@
       const egg = EGGS[selectedEggId] || EGGS.common_egg;
       document.getElementById("eggTitle").textContent = egg.name;
       document.getElementById("eggImg").src = egg.image;
-      document.getElementById("hatchMeta").textContent = egg.pets.map(p => `${p.name} (${p.rarity} ${p.chance}%)`).join(" • ");
+      document.getElementById("hatchMeta").textContent = egg.pets.map(p => `${p.name} (${p.rarity} ${formatOdds(p.chance)})`).join(" • ");
       document.getElementById("sessionGrid").innerHTML = sessionEntries.slice(0, 12).map(e => cardHtml(e.pet, e.variant, e.count)).join("") || `<p class="note">No pulls yet.</p>`;
 
       const s1Count = save.eggs?.[SEASON_1_EGG_ID] || 0;
@@ -851,16 +885,16 @@
         `Daily Boost: <strong>${(save.boost_expires_at || 0) > now ? Math.ceil((save.boost_expires_at - now)/1000) + "s" : "Inactive"}</strong> • ` +
         `Egg Elixir: <strong>${(save.egg_elixir_expires || 0) > now ? Math.ceil((save.egg_elixir_expires - now)/1000) + "s" : "Inactive"}</strong> • ` +
         `Infinity Elixir: <strong>${(save.infinity_elixir_expires || 0) > now ? Math.ceil((save.infinity_elixir_expires - now)/1000) + "s" : "Inactive"}</strong> • ` +
-        `Luck Potion: <strong>${save.luck_potion_tier > 0 ? "T" + save.luck_potion_tier + " (" + Math.ceil((save.luck_potion_expires - now)/1000) + "s)" : "None"}</strong>`;
+        `Luck Potion: <strong>${save.luck_potion_tier > 0 ? "T" + save.luck_potion_tier + " (+" + Math.round((LUCK_POTION_BONUS[save.luck_potion_tier] || 0) * 100) + "%, " + Math.ceil((save.luck_potion_expires - now)/1000) + "s)" : "None"}</strong>`;
       const potHtml = [
         ...Object.entries(save.elixirs || {}).filter(([,v]) => v > 0).map(([id, v]) => `<div class="row"><strong>${id} (x${v})</strong><button class="secondary" data-use-el="${id}">Use 1</button></div>`),
-        ...Object.entries(save.potions || {}).filter(([,v]) => v > 0).map(([t, v]) => `<div class="row"><strong>Luck Potion T${t} (x${v})</strong><button class="secondary" data-use-pot="${t}">Use 1</button></div>`)
+        ...Object.entries(save.potions || {}).filter(([,v]) => v > 0).map(([t, v]) => `<div class="row"><strong>Luck Potion T${t} (x${v}) — +${Math.round((LUCK_POTION_BONUS[t] || 0) * 100)}% for ${(LUCK_POTION_DURATION_MS[t] || 0) / 60000}m</strong><button class="secondary" data-use-pot="${t}">Use 1</button></div>`)
       ].join("");
       document.getElementById("potionList").innerHTML = potHtml || `<p class="note">Bag empty.</p>`;
       document.querySelectorAll("[data-use-el]").forEach(b => b.onclick = () => {
         const id = b.dataset.useEl;
         save.elixirs[id] -= 1;
-        const dur = id === "egg_elixir" ? 600000 : 300000;
+        const dur = id === "egg_elixir" ? 10 * 60000 : 5 * 60000;
         if (id === "egg_elixir") save.egg_elixir_expires = Math.max(Date.now(), save.egg_elixir_expires || 0) + dur;
         else save.infinity_elixir_expires = Math.max(Date.now(), save.infinity_elixir_expires || 0) + dur;
         persistSave(); renderAll();
@@ -868,8 +902,9 @@
       document.querySelectorAll("[data-use-pot]").forEach(b => b.onclick = () => {
         const t = Number(b.dataset.usePot);
         save.potions[t] -= 1;
+        const dur = LUCK_POTION_DURATION_MS[t] || 5 * 60000;
         save.luck_potion_tier = Math.max(save.luck_potion_tier || 0, t);
-        save.luck_potion_expires = Math.max(Date.now(), save.luck_potion_expires || 0) + 900000;
+        save.luck_potion_expires = Math.max(Date.now(), save.luck_potion_expires || 0) + dur;
         persistSave(); renderAll();
       });
 
@@ -975,16 +1010,15 @@
       const now = Date.now();
       if (now < (save.last_daily_boost || 0) + 86400000) return toast("Daily boost on cooldown!");
       save.last_daily_boost = now;
-      save.boost_expires_at = now + 900000;
-      save.potions[1] = (save.potions[1] || 0) + 1;
-      persistSave(); toast("Daily Boost claimed!"); renderAll();
+      save.boost_expires_at = now + 60 * 60000; // 1 hour, 2x luck, no free items
+      persistSave(); toast("Daily Boost claimed (1h 2x Luck)!"); renderAll();
     };
 
     document.getElementById("btnUseAllPotions").onclick = () => {
       const now = Date.now();
       for (const [id, c] of Object.entries(save.elixirs || {})) {
         if (c > 0) {
-          const dur = id === "egg_elixir" ? 600000 : 300000;
+          const dur = id === "egg_elixir" ? 10 * 60000 : 5 * 60000;
           if (id === "egg_elixir") save.egg_elixir_expires = Math.max(now, save.egg_elixir_expires || 0) + dur * c;
           else save.infinity_elixir_expires = Math.max(now, save.infinity_elixir_expires || 0) + dur * c;
           save.elixirs[id] = 0;
@@ -992,8 +1026,10 @@
       }
       for (const [t, c] of Object.entries(save.potions || {})) {
         if (c > 0) {
-          save.luck_potion_tier = Math.max(save.luck_potion_tier || 0, Number(t));
-          save.luck_potion_expires = Math.max(now, save.luck_potion_expires || 0) + 900000 * c;
+          const tier = Number(t);
+          const dur = LUCK_POTION_DURATION_MS[tier] || 5 * 60000;
+          save.luck_potion_tier = Math.max(save.luck_potion_tier || 0, tier);
+          save.luck_potion_expires = Math.max(now, save.luck_potion_expires || 0) + dur * c;
           save.potions[t] = 0;
         }
       }
@@ -1018,7 +1054,14 @@
       const start = (save.season_claimed_tier || 0) + 1;
       for (let t = start; t <= tier; t++) {
         save.eggs[SEASON_1_EGG_ID] = (save.eggs[SEASON_1_EGG_ID] || 0) + 1;
-        if (t === SEASON_MAX_TIER) { addInventory("lunar_deity", "none", 1); addInventory("solar_deity", "none", 1); }
+        if (t === 25) {
+          addInventory("lunar_deity", "none", 1);
+          addInventory("lunar_deity", "shiny", 1);
+        }
+        if (t === 50) {
+          addInventory("solar_deity", "none", 1);
+          addInventory("solar_deity", "shiny", 1);
+        }
       }
       save.season_claimed_tier = tier;
       persistSave(); toast(`Claimed tiers ${start}–${tier}!`); renderAll();
@@ -1029,13 +1072,14 @@
       const avail = Math.max(0, Math.floor((save.season_points - maxReq) / INFINITE_STEP) - (save.infinite_claims_used || 0));
       if (!avail) return;
       const pulls = [];
-      const capped = Math.min(avail, 250);
+      const capped = Math.min(avail, 100);
       for (let i = 0; i < capped; i++) {
         save.eggs[SEASON_1_EGG_ID] = (save.eggs[SEASON_1_EGG_ID] || 0) + 1;
-        pulls.push(rollSeasonInfinitePet());
+        const p = rollSeasonInfinitePet();
+        if (p) pulls.push(p);
       }
       save.infinite_claims_used = (save.infinite_claims_used || 0) + capped;
-      seasonLogText = `Claimed ${capped} Infinite rewards: +${capped} Season 1 Eggs & pets (${pulls.slice(0, 6).join(", ")}${pulls.length > 6 ? "..." : ""})`;
+      seasonLogText = `Claimed ${capped} Infinite rewards: +${capped} Season 1 Eggs${pulls.length ? `, pets: ${pulls.slice(0, 6).join(", ")}` : " (no bonus pet hit)"}`;
       persistSave(); syncCloudMetaAndSave(true);
       toast(`Claimed ${capped} Infinite rewards!`); renderAll();
     };
@@ -1043,16 +1087,9 @@
     document.getElementById("btnRedeem").onclick = () => {
       const code = document.getElementById("codeInput").value.trim().toUpperCase();
       const rew = REDEEM_CODES[code];
-      if (!rew) return toast("Invalid code.");
+      if (!rew) return toast("Invalid or inactive code.");
       if (save.redeemed.includes(code)) return toast("Already redeemed!");
       save.redeemed.push(code);
-      for (const [id, c] of Object.entries(rew.elixirs || {})) save.elixirs[id] = (save.elixirs[id] || 0) + c;
-      for (const [t, c] of Object.entries(rew.potions || {})) save.potions[t] = (save.potions[t] || 0) + c;
-      for (const [id, c] of Object.entries(rew.fragments || {})) {
-        save.fragments[id] = save.fragments[id] || { amount: 0, used: 0 };
-        save.fragments[id].amount += c;
-      }
-      save.season_points += rew.seasonPoints || 0;
       persistSave(); toast(`Redeemed ${code}!`); renderAll();
     };
 
