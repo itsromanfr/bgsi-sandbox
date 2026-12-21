@@ -347,7 +347,7 @@
     <section id="tab-redeem" class="tab-panel">
       <div class="card">
         <h3 style="margin:0 0 8px;">Codes</h3>
-        <p class="note">No active codes right now.</p>
+        <p class="note">Active code: <code>sandbox</code></p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <input id="codeInput" placeholder="Enter code..." style="min-width:260px;" />
           <button class="primary" id="btnRedeem">Redeem</button>
@@ -378,7 +378,16 @@
     };
 
     const FORCED_WIPE_EPOCH = 2;
-    const REDEEM_CODES = {};
+    const REDEEM_CODES = {
+      SANDBOX: {
+        label: "1 Egg Elixir, 1 Infinity Elixir, 1 Luck Potion T5",
+        rewards: [
+          { elixir: { id: "egg_elixir", qty: 1 } },
+          { elixir: { id: "infinity_elixir", qty: 1 } },
+          { potion: { tier: 5, qty: 1 } }
+        ]
+      }
+    };
 
     const EGGS = {
       common_egg: {
@@ -1470,7 +1479,14 @@
       if (!rew) return toast("Invalid or inactive code.");
       if (save.redeemed.includes(code)) return toast("Already redeemed!");
       save.redeemed.push(code);
-      persistSave(); toast(`Redeemed ${code}!`); renderAll();
+      if (Array.isArray(rew.rewards)) {
+        for (const r of rew.rewards) applyRewardObj(r);
+      } else {
+        applyRewardObj(rew);
+      }
+      persistSave(); syncCloudMetaAndSave(true);
+      toast(`Redeemed ${code}! (${rew.label || "Rewards added"})`);
+      renderAll();
     };
 
     document.getElementById("btnGlobalReset").onclick = async () => {
